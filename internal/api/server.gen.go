@@ -7,11 +7,13 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/labstack/echo/v4"
@@ -29,10 +31,25 @@ type Bank struct {
 // Banks defines model for Banks.
 type Banks = []Bank
 
+// Manually added date time that implements the Scanner interface
+type ScannableDate struct {
+	openapi_types.Date
+}
+
+func (d *ScannableDate) Scan(src any) error {
+	switch s := src.(type) {
+	case time.Time:
+		d.Time = s
+		return nil
+	}
+
+	return errors.New("column is not convertible to date")
+}
+
 // Transaction defines model for Transaction.
 type Transaction struct {
 	Category    *string            `json:"category,omitempty"`
-	Date        openapi_types.Date `json:"date"`
+	Date        ScannableDate      `json:"date"`
 	Description string             `json:"description"`
 	Id          int64              `json:"id"`
 	Value       float32            `json:"value"`
