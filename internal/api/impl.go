@@ -18,7 +18,7 @@ func (*ServerImpl) GetBanks(ctx echo.Context) error {
 	return echo.NewHTTPError(http.StatusNotImplemented)
 }
 
-func (*ServerImpl) GetBanksById(ctx echo.Context, bankId int64) error {
+func (*ServerImpl) GetBankById(ctx echo.Context, bankId int64) error {
 	return echo.NewHTTPError(http.StatusNotImplemented)
 }
 
@@ -31,6 +31,6 @@ func (pf *ServerImpl) GetTransactions(ctx echo.Context, params GetTransactionsPa
 	return ctx.JSON(http.StatusOK, convert[Transaction](rows))
 }
 
-func (*ServerImpl) GetTransactionsById(ctx echo.Context, transactionId int64) error {
+func (*ServerImpl) GetTransactionById(ctx echo.Context, transactionId int64) error {
 	return echo.NewHTTPError(http.StatusNotImplemented)
 }

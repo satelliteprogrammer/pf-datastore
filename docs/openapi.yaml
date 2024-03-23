@@ -57,10 +57,10 @@ paths:
         "404":
           description: No transactions
 
-  /transactions/{transactionId}:
+  /transaction/{transactionId}:
     get:
       summary: Find transaction by ID
-      operationId: getTransactionsById
+      operationId: getTransactionById
       parameters:
         - name: transactionId
           in: path
@@ -95,10 +95,10 @@ paths:
         "404":
           description: No banks
 
-  /banks/{bankId}:
+  /bank/{bankId}:
     get:
       summary: Find bank by ID
-      operationId: getBanksById
+      operationId: getBankById
       parameters:
         - name: bankId
           in: path
