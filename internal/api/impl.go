@@ -11,7 +11,7 @@ import (
 )
 
 type ServerImpl struct {
-	db *sql.DB
+	Db *sql.DB
 }
 
 func (*ServerImpl) GetBanks(ctx echo.Context) error {
@@ -23,7 +23,7 @@ func (*ServerImpl) GetBanksById(ctx echo.Context, bankId int64) error {
 }
 
 func (pf *ServerImpl) GetTransactions(ctx echo.Context, params GetTransactionsParams) error {
-	rows, err := pf.db.Query("SELECT t.category, t.date, t.description, t.id, tc.amount FROM pfbudget.transactions t LEFT JOIN pfbudget.transactions_categorized tc ON t.id = tc.id")
+	rows, err := pf.Db.Query("SELECT tc.name, t.date, t.description, t.id, t.amount FROM pfbudget.transactions t LEFT JOIN pfbudget.transactions_categorized tc ON t.id = tc.id")
 	if err != nil {
 		log.Fatal(err)
 	}
