@@ -5,6 +5,8 @@ go 1.21.1
 require (
 	github.com/DATA-DOG/go-sqlmock v1.5.2
 	github.com/jackc/pgx/v5 v5.5.5
+	github.com/shopspring/decimal v1.4.0
+	go.uber.org/mock v0.4.0
 )
 
 require (
