@@ -1,65 +1,155 @@
 package api
 
 import (
-	"log"
 	"net/http"
 	"net/http/httptest"
-	"strings"
+	"strconv"
 	"testing"
 	"time"
 
-	"github.com/DATA-DOG/go-sqlmock"
+	"git.rosemyrtle.work/personal-finance/server/internal/dal"
+	"git.rosemyrtle.work/personal-finance/server/internal/entity"
+	"git.rosemyrtle.work/personal-finance/server/internal/mock"
 	"github.com/labstack/echo/v4"
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 )
 
-func TestGetTransactions(t *testing.T) {
-	db, mock, err := sqlmock.New()
-	if err != nil {
-		t.Fatal(err)
+func TestServerImpl_GetBanks(t *testing.T) {
+	type fields struct {
+		Dal dal.DAL
 	}
-
-	e := echo.New()
-	handlers := ServerImpl{db}
-	RegisterHandlers(e, &handlers)
-
-	t.Run("when successful", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodGet, "/transactions", nil)
-
-		date := time.Now()
-		rows := mock.NewRows([]string{"category", "date", "description", "id", "amount"}).
-			AddRow(nil, date, "#1", 1, 1000).
-			AddRow("expense", date, "#2", 2, -1000)
-		mock.ExpectQuery("SELECT t.category, t.date, t.description, t.id, tc.amount FROM pfbudget.transactions t LEFT JOIN pfbudget.transactions_categorized tc ON t.id = tc.id").WillReturnRows(rows)
-
-		ctx := e.NewContext(req, rec)
-		err := handlers.GetTransactions(ctx, GetTransactionsParams{})
-		if err != nil {
-			t.Error(err)
-		}
-		if rec.Code != http.StatusOK {
-			t.Error(rec.Code)
-		}
-
-		expected := `[
-			{
-				"date":"` + date.Format(time.DateOnly) + `",
-				"description": "#1",
-				"id":1,
-				"value":1000
-			},
-			{
-				"category": "expense",
-				"date":"` + date.Format(time.DateOnly) + `",
-				"description": "#2",
-				"id":2,
-				"value":-1000
+	type args struct {
+		ctx echo.Context
+	}
+	tests := []struct {
+		name    string
+		fields  fields
+		args    args
+		wantErr bool
+	}{
+		// TODO: Add test cases.
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := &ServerImpl{
+				Dal: tt.fields.Dal,
 			}
-		]`
-		expected = strings.Join(strings.Fields(expected), "")
-		log.Println(expected)
-		if ret := strings.TrimRight(rec.Body.String(), "\n"); ret != expected {
-			t.Error(ret, expected)
-		}
-	})
+			if err := s.GetBanks(tt.args.ctx); (err != nil) != tt.wantErr {
+				t.Errorf("ServerImpl.GetBanks() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestServerImpl_GetBankById(t *testing.T) {
+	type fields struct {
+		Dal dal.DAL
+	}
+	type args struct {
+		ctx    echo.Context
+		bankId int64
+	}
+	tests := []struct {
+		name    string
+		fields  fields
+		args    args
+		wantErr bool
+	}{
+		// TODO: Add test cases.
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := &ServerImpl{
+				Dal: tt.fields.Dal,
+			}
+			if err := s.GetBankById(tt.args.ctx, tt.args.bankId); (err != nil) != tt.wantErr {
+				t.Errorf("ServerImpl.GetBankById() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestServerImpl_GetTransactions(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mock_dal := mock.NewMockDAL(ctrl)
+
+	type fields struct {
+		Dal dal.DAL
+	}
+	type args struct {
+		params GetTransactionsParams
+	}
+	tests := []struct {
+		name    string
+		fields  fields
+		args    args
+		wantErr bool
+		mocks   entity.Transactions
+	}{
+		{
+			"200",
+			fields{mock_dal},
+			args{GetTransactionsParams{}},
+			false,
+			entity.Transactions{{Id: 1, Date: time.Now(), Description: "desc#1", Value: decimal.New(0, 0)}},
+		},
+		{
+			"204",
+			fields{mock_dal},
+			args{GetTransactionsParams{}},
+			false,
+			entity.Transactions{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pf := &ServerImpl{
+				Dal: tt.fields.Dal,
+			}
+
+			req := httptest.NewRequest(http.MethodGet, "/transactions", nil)
+			rec := httptest.NewRecorder()
+			ctx := echo.New().NewContext(req, rec)
+
+			mock_dal.EXPECT().Transactions().Return(tt.mocks, nil).Times(1)
+
+			if err := pf.GetTransactions(ctx, tt.args.params); (err != nil) != tt.wantErr {
+				t.Errorf("ServerImpl.GetTransactions() error = %v,", err)
+			}
+
+			code, _ := strconv.Atoi(tt.name)
+			assert.Equal(t, code, rec.Code)
+		})
+	}
+}
+
+func TestServerImpl_GetTransactionById(t *testing.T) {
+	type fields struct {
+		Dal dal.DAL
+	}
+	type args struct {
+		ctx           echo.Context
+		transactionId int64
+	}
+	tests := []struct {
+		name    string
+		fields  fields
+		args    args
+		wantErr bool
+	}{
+		// TODO: Add test cases.
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := &ServerImpl{
+				Dal: tt.fields.Dal,
+			}
+			if err := s.GetTransactionById(tt.args.ctx, tt.args.transactionId); (err != nil) != tt.wantErr {
+				t.Errorf("ServerImpl.GetTransactionById() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
 }

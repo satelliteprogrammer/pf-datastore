@@ -1,30 +1,31 @@
 package api
 
 import (
-	"database/sql"
-	"log"
-	"reflect"
+	"git.rosemyrtle.work/personal-finance/server/internal/entity"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
-func convert[T any](rows *sql.Rows) []T {
-	var ans []T
-	for rows.Next() {
-		var r T
-		s := reflect.ValueOf(&r).Elem()
+func convertTransaction(t entity.Transaction) Transaction {
+	return Transaction{
+		nil, openapi_types.Date{Time: t.Date}, t.Description, int64(t.Id), float32(t.Value.InexactFloat64())}
+}
 
-		numCols := s.NumField()
-		columns := make([]interface{}, numCols)
+func convertTransactions(ts entity.Transactions) Transactions {
+	var ans Transactions
+	for _, t := range ts {
+		ans = append(ans, convertTransaction(t))
+	}
+	return ans
+}
 
-		for i := 0; i < numCols; i++ {
-			field := s.Field(i)
-			columns[i] = field.Addr().Interface()
-		}
+func convertBank(b entity.Bank) Bank {
+	return Bank{b.Id, b.Name, &b.NordigenId}
+}
 
-		if err := rows.Scan(columns...); err != nil {
-			log.Fatal(err)
-		}
-
-		ans = append(ans, r)
+func convertBanks(bs entity.Banks) Banks {
+	var ans Banks
+	for _, b := range bs {
+		ans = append(ans, convertBank(b))
 	}
 	return ans
 }

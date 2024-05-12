@@ -40,11 +40,12 @@ func (m *MockDAL) EXPECT() *MockDALMockRecorder {
 }
 
 // Bank mocks base method.
-func (m *MockDAL) Bank() entity.Bank {
+func (m *MockDAL) Bank() (entity.Bank, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Bank")
 	ret0, _ := ret[0].(entity.Bank)
-	return ret0
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
 // Bank indicates an expected call of Bank.
@@ -54,11 +55,12 @@ func (mr *MockDALMockRecorder) Bank() *gomock.Call {
 }
 
 // Banks mocks base method.
-func (m *MockDAL) Banks() []entity.Bank {
+func (m *MockDAL) Banks() ([]entity.Bank, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Banks")
 	ret0, _ := ret[0].([]entity.Bank)
-	return ret0
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
 // Banks indicates an expected call of Banks.
@@ -68,11 +70,12 @@ func (mr *MockDALMockRecorder) Banks() *gomock.Call {
 }
 
 // Transaction mocks base method.
-func (m *MockDAL) Transaction() entity.Transaction {
+func (m *MockDAL) Transaction() (entity.Transaction, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Transaction")
 	ret0, _ := ret[0].(entity.Transaction)
-	return ret0
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
 // Transaction indicates an expected call of Transaction.
@@ -82,11 +85,12 @@ func (mr *MockDALMockRecorder) Transaction() *gomock.Call {
 }
 
 // Transactions mocks base method.
-func (m *MockDAL) Transactions() []entity.Transaction {
+func (m *MockDAL) Transactions() ([]entity.Transaction, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Transactions")
 	ret0, _ := ret[0].([]entity.Transaction)
-	return ret0
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
 // Transactions indicates an expected call of Transactions.

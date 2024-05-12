@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"git.rosemyrtle.work/personal-finance/server/internal/api"
+	"git.rosemyrtle.work/personal-finance/server/internal/dal"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
@@ -19,6 +20,7 @@ func main() {
 		return
 	}
 
+	// 1. Database
 	database := fmt.Sprintf("postgres://%s:%s@%s/%s",
 		os.Getenv("PG_USER"),
 		os.Getenv("PG_PASSWORD"),
@@ -34,8 +36,12 @@ func main() {
 		log.Fatal(err)
 	}
 
+	// 2. Data Access Layer
+	dal := dal.DalImpl{Db: db}
+
+	// 3. HTTP server
 	e := echo.New()
-	handlers := api.ServerImpl{Db: db}
+	handlers := api.ServerImpl{Dal: &dal}
 	api.RegisterHandlers(e, &handlers)
 
 	e.Logger.Fatal(e.Start(":9000"))
