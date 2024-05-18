@@ -12,7 +12,7 @@ type DalImpl struct {
 }
 
 func (dal *DalImpl) Transaction(transactionId int64) (*entity.Transaction, error) {
-	log.Printf("DAL::Transaction(%d)", transactionId)
+	log.Printf("DAL::Transaction(%v)", transactionId)
 
 	if dal.Db == nil {
 		log.Panic("database not available")
@@ -32,6 +32,8 @@ func (dal *DalImpl) Transaction(transactionId int64) (*entity.Transaction, error
 }
 
 func (dal *DalImpl) Transactions() (entity.Transactions, error) {
+	log.Print("DAL::Transactions")
+
 	if dal.Db == nil {
 		log.Panic("database not available")
 	}
@@ -45,7 +47,7 @@ func (dal *DalImpl) Transactions() (entity.Transactions, error) {
 }
 
 func (dal *DalImpl) Bank(bankId string) (*entity.Bank, error) {
-	log.Print("DAL::Bank")
+	log.Printf("DAL::Bank(%v)", bankId)
 
 	if dal.Db == nil {
 		log.Panic("database not available")
@@ -65,7 +67,7 @@ func (dal *DalImpl) Bank(bankId string) (*entity.Bank, error) {
 }
 
 func (dal *DalImpl) Banks() (entity.Banks, error) {
-	log.Printf("DAL::Banks")
+	log.Print("DAL::Banks")
 
 	if dal.Db == nil {
 		log.Panic("database not available")

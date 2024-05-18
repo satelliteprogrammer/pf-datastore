@@ -14,10 +14,10 @@ type ServerImpl struct {
 	Dal dal.DAL
 }
 
-func (pf *ServerImpl) GetBanks(ctx echo.Context) error {
-	log.Printf("GetBanks")
+func (server *ServerImpl) GetBanks(ctx echo.Context) error {
+	log.Print("GetBanks")
 
-	banks, err := pf.Dal.Banks()
+	banks, err := server.Dal.Banks()
 	if err != nil {
 		return ctx.NoContent(http.StatusInternalServerError)
 	}
@@ -29,10 +29,10 @@ func (pf *ServerImpl) GetBanks(ctx echo.Context) error {
 	return ctx.JSON(http.StatusOK, convertBanks(banks))
 }
 
-func (pf *ServerImpl) GetBankById(ctx echo.Context, bankId string) error {
-	log.Printf("GetTransactionById(%v)", bankId)
+func (server *ServerImpl) GetBankById(ctx echo.Context, bankId string) error {
+	log.Printf("GetBankById(%v)", bankId)
 
-	bank, err := pf.Dal.Bank(bankId)
+	bank, err := server.Dal.Bank(bankId)
 	if err != nil {
 		log.Printf("%v", err)
 		return ctx.NoContent(http.StatusInternalServerError)
@@ -45,14 +45,10 @@ func (pf *ServerImpl) GetBankById(ctx echo.Context, bankId string) error {
 	return ctx.JSON(http.StatusOK, convertBank(*bank))
 }
 
-func (pf *ServerImpl) GetTransactions(ctx echo.Context, params GetTransactionsParams) error {
-	if pf.Dal == nil {
-		log.Panic("database not available")
-	}
+func (server *ServerImpl) GetTransactions(ctx echo.Context, params GetTransactionsParams) error {
+	log.Print("GetTransactions")
 
-	// rows, err := pf.Dal.Query("SELECT tc.name, t.date, t.description, t.id, t.amount FROM pfbudget.transactions t LEFT JOIN pfbudget.transactions_categorized tc ON t.id = tc.id")
-
-	transactions, err := pf.Dal.Transactions()
+	transactions, err := server.Dal.Transactions()
 	if err != nil {
 		return ctx.NoContent(http.StatusInternalServerError)
 	}
@@ -64,10 +60,10 @@ func (pf *ServerImpl) GetTransactions(ctx echo.Context, params GetTransactionsPa
 	return ctx.JSON(http.StatusOK, convertTransactions(transactions))
 }
 
-func (pf *ServerImpl) GetTransactionById(ctx echo.Context, transactionId int64) error {
-	log.Printf("GetTransactionById(%d)", transactionId)
+func (server *ServerImpl) GetTransactionById(ctx echo.Context, transactionId int64) error {
+	log.Printf("GetTransactionById(%v)", transactionId)
 
-	transaction, err := pf.Dal.Transaction(transactionId)
+	transaction, err := server.Dal.Transaction(transactionId)
 	if err != nil {
 		log.Printf("%v", err)
 		return ctx.NoContent(http.StatusInternalServerError)

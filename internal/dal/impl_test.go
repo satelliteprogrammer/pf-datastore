@@ -34,9 +34,8 @@ func TestDalImpl_Transaction(t *testing.T) {
 		want    *entity.Transaction
 		wantErr bool
 	}{
-		{"notfound", fields{db}, args{2, nil}, nil, false},
 		{
-			"found",
+			"200",
 			fields{db},
 			args{
 				1,
@@ -46,6 +45,7 @@ func TestDalImpl_Transaction(t *testing.T) {
 			&entity.Transaction{Id: 1, Date: date, Description: "income", Value: decimal.NewFromInt(1000)},
 			false,
 		},
+		{"404", fields{db}, args{2, nil}, nil, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -116,12 +116,10 @@ func TestDalImpl_Transactions(t *testing.T) {
 			}
 
 			mock.
-				// ExpectQuery("^SELECT .* FROM .*transactions t LEFT JOIN .*transactions_categorized tc ON t.id = tc.id$").
 				ExpectQuery("^SELECT .* FROM .*transactions t$").
 				WithoutArgs().
 				WillReturnRows(
 					mock.
-						// NewRows([]string{"category", "date", "description", "id", "amount"}).
 						NewRows([]string{"id", "date", "description", "amount"}).
 						AddRows(tt.args.rows...),
 				)
