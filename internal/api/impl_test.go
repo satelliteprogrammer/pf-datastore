@@ -10,6 +10,7 @@ import (
 	"git.rosemyrtle.work/personal-finance/server/internal/dal"
 	"git.rosemyrtle.work/personal-finance/server/internal/entity"
 	"git.rosemyrtle.work/personal-finance/server/internal/mock"
+	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
@@ -17,26 +18,48 @@ import (
 )
 
 func TestServerImpl_GetBanks(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mock_dal := mock.NewMockDAL(ctrl)
+
 	type fields struct {
 		Dal dal.DAL
-	}
-	type args struct {
-		ctx echo.Context
 	}
 	tests := []struct {
 		name    string
 		fields  fields
-		args    args
 		wantErr bool
+		mocks   entity.Banks
 	}{
-		// TODO: Add test cases.
+		{
+			"200",
+			fields{mock_dal},
+			false,
+			entity.Banks{
+				{Id: "Bank A", Name: "Bank A", NordigenId: uuid.New()},
+				{Id: "Bank B", Name: "Bank B", NordigenId: uuid.New()},
+			},
+		},
+		{
+			"204",
+			fields{mock_dal},
+			false,
+			entity.Banks{},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := &ServerImpl{
 				Dal: tt.fields.Dal,
 			}
-			if err := s.GetBanks(tt.args.ctx); (err != nil) != tt.wantErr {
+
+			req := httptest.NewRequest(http.MethodGet, "/banks", nil)
+			rec := httptest.NewRecorder()
+			ctx := echo.New().NewContext(req, rec)
+
+			mock_dal.EXPECT().Banks().Return(tt.mocks, nil).Times(1)
+
+			if err := s.GetBanks(ctx); (err != nil) != tt.wantErr {
 				t.Errorf("ServerImpl.GetBanks() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})

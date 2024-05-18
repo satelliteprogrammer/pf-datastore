@@ -14,8 +14,19 @@ type ServerImpl struct {
 	Dal dal.DAL
 }
 
-func (*ServerImpl) GetBanks(ctx echo.Context) error {
-	return echo.NewHTTPError(http.StatusNotImplemented)
+func (pf *ServerImpl) GetBanks(ctx echo.Context) error {
+	log.Printf("GetBanks")
+
+	banks, err := pf.Dal.Banks()
+	if err != nil {
+		return ctx.NoContent(http.StatusInternalServerError)
+	}
+
+	if len(banks) == 0 {
+		return ctx.NoContent(http.StatusNoContent)
+	}
+
+	return ctx.JSON(http.StatusOK, convertBanks(banks))
 }
 
 func (*ServerImpl) GetBankById(ctx echo.Context, bankId int64) error {

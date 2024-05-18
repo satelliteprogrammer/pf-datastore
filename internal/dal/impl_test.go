@@ -9,6 +9,7 @@ import (
 
 	"git.rosemyrtle.work/personal-finance/server/internal/entity"
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
 
@@ -167,22 +168,56 @@ func TestDalImpl_Bank(t *testing.T) {
 }
 
 func TestDalImpl_Banks(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	uuid := uuid.New()
+
 	type fields struct {
 		Db *sql.DB
+	}
+	type args struct {
+		rows [][]driver.Value
 	}
 	tests := []struct {
 		name    string
 		fields  fields
+		args    args
 		want    entity.Banks
 		wantErr bool
 	}{
-		// TODO: Add test cases.
+		{
+			"200",
+			fields{db},
+			args{[][]driver.Value{
+				{"Bank A", "Bank A", uuid.String()},
+				{"Bank B", "Bank B", uuid.String()},
+			}},
+			entity.Banks{
+				{Id: "Bank A", Name: "Bank A", NordigenId: uuid},
+				{Id: "Bank B", Name: "Bank B", NordigenId: uuid},
+			},
+			false,
+		},
+		{"404", fields{db}, args{}, nil, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			d := &DalImpl{
 				Db: tt.fields.Db,
 			}
+
+			mock.
+				ExpectQuery("^SELECT .* FROM .*banks b JOIN .*banks_nordigen n ON b.name = n.name$").
+				WithoutArgs().
+				WillReturnRows(
+					mock.
+						NewRows([]string{"name", "name", "requisition_id"}).
+						AddRows(tt.args.rows...),
+				)
+
 			got, err := d.Banks()
 			if (err != nil) != tt.wantErr {
 				t.Errorf("DalImpl.Banks() error = %v, wantErr %v", err, tt.wantErr)

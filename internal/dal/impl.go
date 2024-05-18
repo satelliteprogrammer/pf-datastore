@@ -49,6 +49,17 @@ func (*DalImpl) Bank() (entity.Bank, error) {
 	return entity.Bank{}, errors.New("not implemented")
 }
 
-func (*DalImpl) Banks() (entity.Banks, error) {
-	return entity.Banks{}, errors.New("not implemented")
+func (dal *DalImpl) Banks() (entity.Banks, error) {
+	log.Printf("DAL::Banks")
+
+	if dal.Db == nil {
+		log.Panic("database not available")
+	}
+
+	rows, err := dal.Db.Query("SELECT b.name, b.name, n.requisition_id FROM pfbudget.banks b JOIN pfbudget.banks_nordigen n ON b.name = n.name")
+	if err != nil {
+		return entity.Banks{}, err
+	}
+
+	return convert[entity.Bank](rows), nil
 }
