@@ -13,23 +13,55 @@ import (
 )
 
 func TestDalImpl_Transaction(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	date := time.Now()
+
 	type fields struct {
 		Db *sql.DB
+	}
+	type args struct {
+		transactionId int64
+		rows          [][]driver.Value
 	}
 	tests := []struct {
 		name    string
 		fields  fields
-		want    entity.Transaction
+		args    args
+		want    *entity.Transaction
 		wantErr bool
 	}{
-		// TODO: Add test cases.
+		{"notfound", fields{db}, args{2, nil}, nil, false},
+		{
+			"found",
+			fields{db},
+			args{
+				1,
+				[][]driver.Value{
+					{1, date, "income", 1000},
+				}},
+			&entity.Transaction{Id: 1, Date: date, Description: "income", Value: decimal.NewFromInt(1000)},
+			false,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			d := &DalImpl{
 				Db: tt.fields.Db,
 			}
-			got, err := d.Transaction()
+
+			mock.
+				ExpectQuery("^SELECT .* FROM .*transactions t WHERE t.id = \\$1$").
+				WithArgs(tt.args.transactionId).
+				WillReturnRows(
+					mock.
+						NewRows([]string{"id", "date", "description", "amount"}).
+						AddRows(tt.args.rows...),
+				)
+
+			got, err := d.Transaction(tt.args.transactionId)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("DalImpl.Transaction() error = %v, wantErr %v", err, tt.wantErr)
 				return

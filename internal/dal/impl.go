@@ -12,8 +12,24 @@ type DalImpl struct {
 	Db *sql.DB
 }
 
-func (*DalImpl) Transaction() (entity.Transaction, error) {
-	return entity.Transaction{}, errors.New("not implemented")
+func (dal *DalImpl) Transaction(transactionId int64) (*entity.Transaction, error) {
+	log.Printf("DAL::Transaction(%d)", transactionId)
+
+	if dal.Db == nil {
+		log.Panic("database not available")
+	}
+
+	rows, err := dal.Db.Query("SELECT t.id, t.date, t.description, t.amount FROM pfbudget.transactions t WHERE t.id = $1", transactionId)
+	if err != nil {
+		return nil, err
+	}
+
+	transactions := convert[entity.Transaction](rows)
+	if len(transactions) == 0 {
+		return nil, nil
+	}
+
+	return &transactions[0], nil
 }
 
 func (dal *DalImpl) Transactions() (entity.Transactions, error) {

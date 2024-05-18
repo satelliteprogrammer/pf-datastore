@@ -41,6 +41,18 @@ func (pf *ServerImpl) GetTransactions(ctx echo.Context, params GetTransactionsPa
 	return ctx.JSON(http.StatusOK, convertTransactions(transactions))
 }
 
-func (*ServerImpl) GetTransactionById(ctx echo.Context, transactionId int64) error {
-	return echo.NewHTTPError(http.StatusNotImplemented)
+func (pf *ServerImpl) GetTransactionById(ctx echo.Context, transactionId int64) error {
+	log.Printf("GetTransactionById(%d)", transactionId)
+
+	transaction, err := pf.Dal.Transaction(transactionId)
+	if err != nil {
+		log.Printf("%v", err)
+		return ctx.NoContent(http.StatusInternalServerError)
+	}
+
+	if transaction == nil {
+		return ctx.NoContent(http.StatusNotFound)
+	}
+
+	return ctx.JSON(http.StatusOK, convertTransaction(*transaction))
 }

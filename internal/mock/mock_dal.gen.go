@@ -70,18 +70,18 @@ func (mr *MockDALMockRecorder) Banks() *gomock.Call {
 }
 
 // Transaction mocks base method.
-func (m *MockDAL) Transaction() (entity.Transaction, error) {
+func (m *MockDAL) Transaction(arg0 int64) (*entity.Transaction, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Transaction")
-	ret0, _ := ret[0].(entity.Transaction)
+	ret := m.ctrl.Call(m, "Transaction", arg0)
+	ret0, _ := ret[0].(*entity.Transaction)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Transaction indicates an expected call of Transaction.
-func (mr *MockDALMockRecorder) Transaction() *gomock.Call {
+func (mr *MockDALMockRecorder) Transaction(arg0 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Transaction", reflect.TypeOf((*MockDAL)(nil).Transaction))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Transaction", reflect.TypeOf((*MockDAL)(nil).Transaction), arg0)
 }
 
 // Transactions mocks base method.

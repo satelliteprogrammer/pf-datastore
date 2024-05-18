@@ -3,7 +3,7 @@ package dal
 import "git.rosemyrtle.work/personal-finance/server/internal/entity"
 
 type DAL interface {
-	Transaction() (entity.Transaction, error)
+	Transaction(transactionId int64) (*entity.Transaction, error)
 	Transactions() (entity.Transactions, error)
 	Bank() (entity.Bank, error)
 	Banks() (entity.Banks, error)

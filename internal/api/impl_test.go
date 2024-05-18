@@ -127,11 +127,14 @@ func TestServerImpl_GetTransactions(t *testing.T) {
 }
 
 func TestServerImpl_GetTransactionById(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mock_dal := mock.NewMockDAL(ctrl)
+
 	type fields struct {
 		Dal dal.DAL
 	}
 	type args struct {
-		ctx           echo.Context
 		transactionId int64
 	}
 	tests := []struct {
@@ -139,15 +142,36 @@ func TestServerImpl_GetTransactionById(t *testing.T) {
 		fields  fields
 		args    args
 		wantErr bool
+		mocks   *entity.Transaction
 	}{
-		// TODO: Add test cases.
+		{
+			"200",
+			fields{mock_dal},
+			args{1},
+			false,
+			&entity.Transaction{Id: 1, Date: time.Now(), Description: "desc#1", Value: decimal.New(0, 0)},
+		},
+		{
+			"404",
+			fields{mock_dal},
+			args{2},
+			false,
+			nil,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := &ServerImpl{
 				Dal: tt.fields.Dal,
 			}
-			if err := s.GetTransactionById(tt.args.ctx, tt.args.transactionId); (err != nil) != tt.wantErr {
+
+			req := httptest.NewRequest(http.MethodGet, "/transaction", nil)
+			rec := httptest.NewRecorder()
+			ctx := echo.New().NewContext(req, rec)
+
+			mock_dal.EXPECT().Transaction(tt.args.transactionId).Return(tt.mocks, nil).Times(1)
+
+			if err := s.GetTransactionById(ctx, tt.args.transactionId); (err != nil) != tt.wantErr {
 				t.Errorf("ServerImpl.GetTransactionById() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})
