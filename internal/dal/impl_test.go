@@ -94,9 +94,8 @@ func TestDalImpl_Transactions(t *testing.T) {
 		want    entity.Transactions
 		wantErr bool
 	}{
-		{"empty", fields{db}, args{}, nil, false},
 		{
-			"without category",
+			"200",
 			fields{db},
 			args{[][]driver.Value{
 				{1, date, "income", 1000},
@@ -108,6 +107,7 @@ func TestDalImpl_Transactions(t *testing.T) {
 			},
 			false,
 		},
+		{"204", fields{db}, args{}, nil, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -201,7 +201,7 @@ func TestDalImpl_Banks(t *testing.T) {
 			},
 			false,
 		},
-		{"404", fields{db}, args{}, nil, false},
+		{"204", fields{db}, args{}, nil, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
