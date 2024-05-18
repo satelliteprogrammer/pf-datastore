@@ -2,7 +2,6 @@ package dal
 
 import (
 	"database/sql"
-	"errors"
 	"log"
 
 	"git.rosemyrtle.work/personal-finance/server/internal/entity"
@@ -45,8 +44,24 @@ func (dal *DalImpl) Transactions() (entity.Transactions, error) {
 	return convert[entity.Transaction](rows), nil
 }
 
-func (*DalImpl) Bank() (entity.Bank, error) {
-	return entity.Bank{}, errors.New("not implemented")
+func (dal *DalImpl) Bank(bankId string) (*entity.Bank, error) {
+	log.Print("DAL::Bank")
+
+	if dal.Db == nil {
+		log.Panic("database not available")
+	}
+
+	rows, err := dal.Db.Query("SELECT b.name, b.name, n.requisition_id FROM pfbudget.banks b JOIN pfbudget.banks_nordigen n ON b.name = n.name WHERE b.name = $1", bankId)
+	if err != nil {
+		return nil, err
+	}
+
+	banks := convert[entity.Bank](rows)
+	if len(banks) == 0 {
+		return nil, nil
+	}
+
+	return &banks[0], nil
 }
 
 func (dal *DalImpl) Banks() (entity.Banks, error) {

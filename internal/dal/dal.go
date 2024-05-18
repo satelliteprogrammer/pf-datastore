@@ -5,7 +5,7 @@ import "git.rosemyrtle.work/personal-finance/server/internal/entity"
 type DAL interface {
 	Transaction(transactionId int64) (*entity.Transaction, error)
 	Transactions() (entity.Transactions, error)
-	Bank() (entity.Bank, error)
+	Bank(bankId string) (*entity.Bank, error)
 	Banks() (entity.Banks, error)
 }
 

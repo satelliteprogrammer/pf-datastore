@@ -40,18 +40,18 @@ func (m *MockDAL) EXPECT() *MockDALMockRecorder {
 }
 
 // Bank mocks base method.
-func (m *MockDAL) Bank() (entity.Bank, error) {
+func (m *MockDAL) Bank(arg0 string) (*entity.Bank, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Bank")
-	ret0, _ := ret[0].(entity.Bank)
+	ret := m.ctrl.Call(m, "Bank", arg0)
+	ret0, _ := ret[0].(*entity.Bank)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Bank indicates an expected call of Bank.
-func (mr *MockDALMockRecorder) Bank() *gomock.Call {
+func (mr *MockDALMockRecorder) Bank(arg0 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Bank", reflect.TypeOf((*MockDAL)(nil).Bank))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Bank", reflect.TypeOf((*MockDAL)(nil).Bank), arg0)
 }
 
 // Banks mocks base method.

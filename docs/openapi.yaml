@@ -105,8 +105,7 @@ paths:
           description: ID of bank to return
           required: true
           schema:
-            type: integer
-            format: int64
+            type: string
       responses:
         "200":
           description: Successful operation

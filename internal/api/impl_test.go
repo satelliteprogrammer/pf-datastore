@@ -67,27 +67,51 @@ func TestServerImpl_GetBanks(t *testing.T) {
 }
 
 func TestServerImpl_GetBankById(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mock_dal := mock.NewMockDAL(ctrl)
+
 	type fields struct {
 		Dal dal.DAL
 	}
 	type args struct {
-		ctx    echo.Context
-		bankId int64
+		bankId string
 	}
 	tests := []struct {
 		name    string
 		fields  fields
 		args    args
 		wantErr bool
+		mocks   *entity.Bank
 	}{
-		// TODO: Add test cases.
+		{
+			"200",
+			fields{mock_dal},
+			args{"Bank A"},
+			false,
+			&entity.Bank{Id: "Bank A", Name: "Bank a", NordigenId: uuid.New()},
+		},
+		{
+			"404",
+			fields{mock_dal},
+			args{"Bank B"},
+			false,
+			nil,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := &ServerImpl{
 				Dal: tt.fields.Dal,
 			}
-			if err := s.GetBankById(tt.args.ctx, tt.args.bankId); (err != nil) != tt.wantErr {
+
+			req := httptest.NewRequest(http.MethodGet, "/bank", nil)
+			rec := httptest.NewRecorder()
+			ctx := echo.New().NewContext(req, rec)
+
+			mock_dal.EXPECT().Bank(tt.args.bankId).Return(tt.mocks, nil).Times(1)
+
+			if err := s.GetBankById(ctx, tt.args.bankId); (err != nil) != tt.wantErr {
 				t.Errorf("ServerImpl.GetBankById() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})

@@ -29,8 +29,20 @@ func (pf *ServerImpl) GetBanks(ctx echo.Context) error {
 	return ctx.JSON(http.StatusOK, convertBanks(banks))
 }
 
-func (*ServerImpl) GetBankById(ctx echo.Context, bankId int64) error {
-	return echo.NewHTTPError(http.StatusNotImplemented)
+func (pf *ServerImpl) GetBankById(ctx echo.Context, bankId string) error {
+	log.Printf("GetTransactionById(%v)", bankId)
+
+	bank, err := pf.Dal.Bank(bankId)
+	if err != nil {
+		log.Printf("%v", err)
+		return ctx.NoContent(http.StatusInternalServerError)
+	}
+
+	if bank == nil {
+		return ctx.NoContent(http.StatusNotFound)
+	}
+
+	return ctx.JSON(http.StatusOK, convertBank(*bank))
 }
 
 func (pf *ServerImpl) GetTransactions(ctx echo.Context, params GetTransactionsParams) error {

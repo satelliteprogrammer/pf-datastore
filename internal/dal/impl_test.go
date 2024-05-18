@@ -139,23 +139,56 @@ func TestDalImpl_Transactions(t *testing.T) {
 }
 
 func TestDalImpl_Bank(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	uuid := uuid.New()
+
 	type fields struct {
 		Db *sql.DB
+	}
+	type args struct {
+		bankId string
+		rows   [][]driver.Value
 	}
 	tests := []struct {
 		name    string
 		fields  fields
-		want    entity.Bank
+		args    args
+		want    *entity.Bank
 		wantErr bool
 	}{
-		// TODO: Add test cases.
+		{
+			"200",
+			fields{db},
+			args{
+				"Bank A",
+				[][]driver.Value{
+					{"Bank A", "Bank A", uuid.String()},
+				}},
+			&entity.Bank{Id: "Bank A", Name: "Bank A", NordigenId: uuid},
+			false,
+		},
+		{"404", fields{db}, args{"Bank B", nil}, nil, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			d := &DalImpl{
 				Db: tt.fields.Db,
 			}
-			got, err := d.Bank()
+
+			mock.
+				ExpectQuery("^SELECT .* FROM .*banks b JOIN .*banks_nordigen n ON b.name = n.name WHERE b.name = \\$1$").
+				WithArgs(tt.args.bankId).
+				WillReturnRows(
+					mock.
+						NewRows([]string{"name", "name", "requisition_id"}).
+						AddRows(tt.args.rows...),
+				)
+
+			got, err := d.Bank(tt.args.bankId)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("DalImpl.Bank() error = %v, wantErr %v", err, tt.wantErr)
 				return
