@@ -12,6 +12,8 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v4/middleware"
+	echomiddleware "github.com/oapi-codegen/echo-middleware"
 )
 
 func main() {
@@ -41,6 +43,14 @@ func main() {
 
 	// 3. HTTP server
 	e := echo.New()
+	e.Use(middleware.Logger())
+
+	swagger, err := api.GetSwagger()
+	if err != nil {
+		log.Fatalf("unable to get API swagger: %v\n", err)
+	}
+	e.Use(echomiddleware.OapiRequestValidator(swagger))
+
 	handlers := api.ServerImpl{Dal: &dal}
 	api.RegisterHandlers(e, &handlers)
 

@@ -56,6 +56,23 @@ paths:
                 $ref: "#/components/schemas/Transactions"
         "204":
           description: No transactions
+    post:
+      summary: Create a new transaction
+      operationId: createTransaction
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Transaction"
+      responses:
+        "201":
+          description: Transaction created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          description: Transaction not created
 
   /transaction/{transactionId}:
     get:
@@ -138,7 +155,6 @@ components:
         category:
           type: string
       required:
-        - id
         - date
         - description
         - value

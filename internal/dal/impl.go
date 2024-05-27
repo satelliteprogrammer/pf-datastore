@@ -46,6 +46,28 @@ func (dal *DalImpl) Transactions() (entity.Transactions, error) {
 	return convert[entity.Transaction](rows), nil
 }
 
+func (dal *DalImpl) InsertTransaction(t entity.Transaction) (entity.Transaction, error) {
+	log.Print("DAL::InsertTransaction")
+
+	if dal.Db == nil {
+		log.Panic("database not available")
+	}
+
+	stmt := `
+	INSERT INTO pfbudget.transactions (date, description, amount)
+	VALUES ($1, $2, $3)
+	RETURNING id
+	`
+
+	id := new(uint64)
+	if err := dal.Db.QueryRow(stmt, t.Date, t.Description, t.Value).Scan(id); err != nil {
+		return entity.Transaction{}, err
+	}
+
+	t.Id = *id
+	return t, nil
+}
+
 func (dal *DalImpl) Bank(bankId string) (*entity.Bank, error) {
 	log.Printf("DAL::Bank(%v)", bankId)
 

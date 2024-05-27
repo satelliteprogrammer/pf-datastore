@@ -260,3 +260,60 @@ func TestDalImpl_Banks(t *testing.T) {
 		})
 	}
 }
+
+func TestDalImpl_InsertTransaction(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	date := time.Now()
+
+	type fields struct {
+		Db *sql.DB
+	}
+	type args struct {
+		t entity.Transaction
+	}
+	tests := []struct {
+		name    string
+		fields  fields
+		args    args
+		want    entity.Transaction
+		wantErr bool
+	}{
+		{
+			"201",
+			fields{db},
+			args{entity.Transaction{Id: entity.InvalidId, Date: date, Description: "freedom", Value: decimal.NewFromInt(9000)}},
+			entity.Transaction{Id: 1, Date: date, Description: "freedom", Value: decimal.NewFromInt(9000)},
+			false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dal := &DalImpl{
+				Db: tt.fields.Db,
+			}
+
+			mock.
+				ExpectQuery(`
+					INSERT INTO .* \(date, description, amount\)
+					VALUES \(\$1, \$2, \$3\)
+					RETURNING id`).
+				WithArgs(tt.args.t.Date, tt.args.t.Description, tt.args.t.Value).
+				WillReturnRows(
+					mock.NewRows([]string{"id"}).
+						AddRows([]driver.Value{tt.want.Id}),
+				)
+
+			got, err := dal.InsertTransaction(tt.args.t)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("DalImpl.InsertTransaction() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("DalImpl.InsertTransaction() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

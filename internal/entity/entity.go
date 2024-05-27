@@ -7,6 +7,8 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const InvalidId uint64 = 0
+
 type Transaction struct {
 	Id          uint64
 	Date        time.Time
