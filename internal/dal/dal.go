@@ -9,4 +9,4 @@ type DAL interface {
 	Banks() (entity.Banks, error)
 }
 
-//go:generate mockgen -destination=../mock/mock_dal.gen.go -package=mock . DAL
+//go:generate go run go.uber.org/mock/mockgen@latest -destination=../mock/mock_dal.gen.go -package=mock . DAL
