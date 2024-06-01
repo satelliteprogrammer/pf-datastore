@@ -73,6 +73,21 @@ paths:
                 $ref: "#/components/schemas/Transaction"
         "400":
           description: Transaction not created
+    put:
+      summary: Update an existing transaction
+      operationId: updateTransaction
+      requestBody:
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/Transaction"
+                - required:
+                    - id
+
+      responses:
+        "204":
+          description: Transaction updated successfully
 
   /transaction/{transactionId}:
     get:
