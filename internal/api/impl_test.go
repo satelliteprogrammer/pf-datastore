@@ -297,14 +297,14 @@ func TestServerImpl_UpdateTransaction(t *testing.T) {
 	e := m.EXPECT()
 
 	type fields struct {
-		// Dal dal.DAL
 		fn      func(any) *gomock.Call
 		args    any
 		returns any
 		err     error
 	}
 	type args struct {
-		request string
+		request       string
+		transactionId int64
 	}
 	type want struct {
 		status int
@@ -323,7 +323,7 @@ func TestServerImpl_UpdateTransaction(t *testing.T) {
 				{e.TransactionExists, gomock.Any(), true, nil},
 				{e.UpdateTransaction, gomock.Any(), entity.Transaction{Id: 1, Date: date, Description: "freedom", Value: decimal.New(9000, 0)}, nil},
 			},
-			args{`{"date":"1974-04-25","description":"freedom","id":1,"value":9000}`},
+			args{`{"date":"1974-04-25","description":"freedom","value":9000}`, 1},
 			want{200, `{"date":"1974-04-25","description":"freedom","id":1,"value":9000}`},
 			false,
 		},
@@ -332,7 +332,7 @@ func TestServerImpl_UpdateTransaction(t *testing.T) {
 			[]fields{
 				{e.TransactionExists, gomock.Any(), false, nil},
 			},
-			args{`{"date":"1974-04-25","description":"freedom","id":1,"value":9000}`},
+			args{`{"date":"1974-04-25","description":"freedom","id":1,"value":9000}`, 1},
 			want{404, ""},
 			false,
 		},
@@ -351,7 +351,7 @@ func TestServerImpl_UpdateTransaction(t *testing.T) {
 			req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 			ctx := echo.New().NewContext(req, rec)
 
-			if err := server.UpdateTransaction(ctx); (err != nil) != tt.wantErr {
+			if err := server.UpdateTransaction(ctx, tt.args.transactionId); (err != nil) != tt.wantErr {
 				t.Errorf("ServerImpl.UpdateTransaction() error = %v, wantErr %v", err, tt.wantErr)
 			}
 			if got := rec.Code; !reflect.DeepEqual(got, tt.want.status) {

@@ -8,7 +8,7 @@ info:
   license:
     name: GNU General Public License v3.0 or later
     url: https://www.gnu.org/licenses/gpl-3.0-standalone.html
-  version: 0.0.1
+  version: 0.1.0
 
 paths:
   /transactions:
@@ -73,23 +73,8 @@ paths:
                 $ref: "#/components/schemas/Transaction"
         "400":
           description: Transaction not created
-    put:
-      summary: Update an existing transaction
-      operationId: updateTransaction
-      requestBody:
-        content:
-          application/json:
-            schema:
-              allOf:
-                - $ref: "#/components/schemas/Transaction"
-                - required:
-                    - id
 
-      responses:
-        "204":
-          description: Transaction updated successfully
-
-  /transaction/{transactionId}:
+  /transactions/{transactionId}:
     get:
       summary: Find transaction by ID
       operationId: getTransactionById
@@ -112,6 +97,31 @@ paths:
           description: Invalid ID supplied
         "404":
           description: Transaction not found
+    put:
+      summary: Update an existing transaction
+      operationId: updateTransaction
+      parameters:
+        - name: transactionId
+          in: path
+          description: ID of transaction to update
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Transaction"
+      responses:
+        "204":
+          description: Transaction updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "404":
+          description: Transaction not found
 
   /banks:
     get:
@@ -127,7 +137,7 @@ paths:
         "204":
           description: No banks
 
-  /bank/{bankId}:
+  /banks/{bankId}:
     get:
       summary: Find bank by ID
       operationId: getBankById

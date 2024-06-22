@@ -92,7 +92,14 @@ func (server *ServerImpl) CreateTransaction(ctx echo.Context) error {
 	return ctx.JSON(http.StatusCreated, entity2transaction(transaction))
 }
 
-func (server *ServerImpl) UpdateTransaction(ctx echo.Context) error {
+func (server *ServerImpl) UpdateTransaction(ctx echo.Context, transactionId int64) error {
+	if exists, err := server.Dal.TransactionExists(uint64(transactionId)); err != nil {
+		log.Printf("%v", err)
+		return ctx.NoContent(http.StatusInternalServerError)
+	} else if !exists {
+		return ctx.NoContent(http.StatusNotFound)
+	}
+
 	t := new(Transaction)
 	if err := ctx.Bind(t); err != nil {
 		log.Printf("%v", err)
@@ -100,22 +107,13 @@ func (server *ServerImpl) UpdateTransaction(ctx echo.Context) error {
 	}
 
 	transaction := transaction2entity(*t)
+	transaction.Id = uint64(transactionId)
 
-	exists, err := server.Dal.TransactionExists(transaction.Id)
+	transaction, err := server.Dal.UpdateTransaction(transaction)
 	if err != nil {
 		log.Printf("%v", err)
 		return ctx.NoContent(http.StatusInternalServerError)
 	}
 
-	if exists {
-		transaction, err := server.Dal.UpdateTransaction(transaction)
-		if err != nil {
-			log.Printf("%v", err)
-			return ctx.NoContent(http.StatusInternalServerError)
-		}
-
-		return ctx.JSON(http.StatusOK, entity2transaction(transaction))
-	} else {
-		return ctx.NoContent(http.StatusNotFound)
-	}
+	return ctx.JSON(http.StatusOK, entity2transaction(transaction))
 }
