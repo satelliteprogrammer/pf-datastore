@@ -7,13 +7,16 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-const InvalidId uint64 = 0
+const InvalidId TransactionId = 0
+
+type TransactionId = uint64
 
 type Transaction struct {
-	Id          uint64
+	Id          TransactionId
 	Date        time.Time
 	Description string
 	Value       decimal.Decimal
+	Category    *CategoryName
 }
 
 type Transactions = []Transaction
@@ -26,8 +29,10 @@ type Bank struct {
 
 type Banks = []Bank
 
+type CategoryName = string
+
 type Category struct {
-	Name  string
+	Name  CategoryName
 	Group *string
 }
 

@@ -2,21 +2,18 @@ package api
 
 import (
 	"git.rosemyrtle.work/personal-finance/server/internal/entity"
+	"git.rosemyrtle.work/personal-finance/server/internal/golang"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 	"github.com/shopspring/decimal"
 )
 
-func ptr[T any](v T) *T {
-	return &v
-}
-
 func entity2transaction(t entity.Transaction) Transaction {
 	return Transaction{
-		nil,
-		openapi_types.Date{Time: t.Date},
-		t.Description,
-		ptr(int64(t.Id)),
-		float32(t.Value.InexactFloat64()),
+		Id:          golang.Ptr(int64(t.Id)),
+		Date:        openapi_types.Date{Time: t.Date},
+		Description: t.Description,
+		Value:       float32(t.Value.InexactFloat64()),
+		Category:    t.Category,
 	}
 }
 

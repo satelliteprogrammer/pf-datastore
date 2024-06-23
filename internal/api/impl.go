@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"git.rosemyrtle.work/personal-finance/server/internal/dal"
+	"git.rosemyrtle.work/personal-finance/server/internal/entity"
 	"github.com/labstack/echo/v4"
 )
 
@@ -93,29 +94,29 @@ func (server *ServerImpl) CreateTransaction(ctx echo.Context) error {
 }
 
 func (server *ServerImpl) UpdateTransaction(ctx echo.Context, transactionId int64) error {
-	if exists, err := server.Dal.TransactionExists(uint64(transactionId)); err != nil {
+	if exists, err := server.Dal.TransactionExists(entity.TransactionId(transactionId)); err != nil {
 		log.Printf("%v", err)
 		return ctx.NoContent(http.StatusInternalServerError)
 	} else if !exists {
 		return ctx.NoContent(http.StatusNotFound)
 	}
 
-	t := new(Transaction)
-	if err := ctx.Bind(t); err != nil {
+	update := new(UpdateTransactionJSONBody)
+	if err := ctx.Bind(update); err != nil {
 		log.Printf("%v", err)
 		return ctx.NoContent(http.StatusBadRequest)
 	}
 
-	transaction := transaction2entity(*t)
-	transaction.Id = uint64(transactionId)
-
-	transaction, err := server.Dal.UpdateTransaction(transaction)
+	success, err := server.Dal.UpdateTransaction(entity.TransactionId(transactionId), update.Category)
 	if err != nil {
 		log.Printf("%v", err)
 		return ctx.NoContent(http.StatusInternalServerError)
 	}
 
-	return ctx.JSON(http.StatusOK, entity2transaction(transaction))
+	if !success {
+		return ctx.NoContent(http.StatusBadRequest)
+	}
+	return ctx.NoContent(http.StatusNoContent)
 }
 
 func (server *ServerImpl) GetCategories(ctx echo.Context) error {

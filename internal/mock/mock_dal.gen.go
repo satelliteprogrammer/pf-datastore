@@ -145,16 +145,16 @@ func (mr *MockDALMockRecorder) Transactions() *gomock.Call {
 }
 
 // UpdateTransaction mocks base method.
-func (m *MockDAL) UpdateTransaction(arg0 entity.Transaction) (entity.Transaction, error) {
+func (m *MockDAL) UpdateTransaction(arg0 uint64, arg1 *string) (bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateTransaction", arg0)
-	ret0, _ := ret[0].(entity.Transaction)
+	ret := m.ctrl.Call(m, "UpdateTransaction", arg0, arg1)
+	ret0, _ := ret[0].(bool)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // UpdateTransaction indicates an expected call of UpdateTransaction.
-func (mr *MockDALMockRecorder) UpdateTransaction(arg0 any) *gomock.Call {
+func (mr *MockDALMockRecorder) UpdateTransaction(arg0, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateTransaction", reflect.TypeOf((*MockDAL)(nil).UpdateTransaction), arg0)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateTransaction", reflect.TypeOf((*MockDAL)(nil).UpdateTransaction), arg0, arg1)
 }

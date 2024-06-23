@@ -292,16 +292,13 @@ func TestServerImpl_UpdateTransaction(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	date, _ := time.Parse(time.DateOnly, "1974-04-25")
-
 	m := mock.NewMockDAL(ctrl)
 	e := m.EXPECT()
 
 	type fields struct {
-		fn      func(any) *gomock.Call
-		args    any
-		returns any
-		err     error
+		fn      any // func(...any) *gomock.Call
+		args    []any
+		returns []any
 	}
 	type args struct {
 		request       string
@@ -321,17 +318,35 @@ func TestServerImpl_UpdateTransaction(t *testing.T) {
 		{
 			"UpdateExisting",
 			[]fields{
-				{e.TransactionExists, gomock.Any(), true, nil},
-				{e.UpdateTransaction, gomock.Any(), entity.Transaction{Id: 1, Date: date, Description: "freedom", Value: decimal.New(9000, 0)}, nil},
+				{e.TransactionExists, []any{gomock.Any()}, []any{true, nil}},
+				{
+					e.UpdateTransaction,
+					[]any{gomock.Eq(uint64(1)), gomock.Eq(golang.Ptr("new"))},
+					[]any{true, nil},
+				},
 			},
-			args{`{"date":"1974-04-25","description":"freedom","value":9000}`, 1},
-			want{200, `{"date":"1974-04-25","description":"freedom","id":1,"value":9000}`},
+			args{`{"category":"new"}`, 1},
+			want{204, ""},
+			false,
+		},
+		{
+			"NothingToUpdate",
+			[]fields{
+				{e.TransactionExists, []any{gomock.Any()}, []any{true, nil}},
+				{
+					e.UpdateTransaction,
+					[]any{gomock.Eq(uint64(1)), gomock.Nil()},
+					[]any{false, nil},
+				},
+			},
+			args{`{}`, 1},
+			want{400, ""},
 			false,
 		},
 		{
 			"NotExisting",
 			[]fields{
-				{e.TransactionExists, gomock.Any(), false, nil},
+				{e.TransactionExists, []any{gomock.Any()}, []any{false, nil}},
 			},
 			args{`{"date":"1974-04-25","description":"freedom","id":1,"value":9000}`, 1},
 			want{404, ""},
@@ -344,7 +359,7 @@ func TestServerImpl_UpdateTransaction(t *testing.T) {
 				Dal: m,
 			}
 			for _, expect := range tt.fields {
-				expect.fn(expect.args).Return(expect.returns, expect.err)
+				golang.Call(expect.fn, expect.args...).Return(expect.returns...)
 			}
 
 			rec := httptest.NewRecorder()
@@ -396,7 +411,7 @@ func TestServerImpl_GetCategories(t *testing.T) {
 		{
 			"GetCategorySuccessful",
 			[]fields{
-				{e.Categories, []any{}, entity.Categories{{Name: "C1", Group: golang.StrPtr("G1")}}, nil},
+				{e.Categories, []any{}, entity.Categories{{Name: "C1", Group: golang.Ptr("G1")}}, nil},
 			},
 			args{"GET", ""},
 			want{200, `[{"group":{"name":"G1"},"name":"C1"}]`},
@@ -405,7 +420,7 @@ func TestServerImpl_GetCategories(t *testing.T) {
 		{
 			"GetMultipleCategoriesSuccessful",
 			[]fields{
-				{e.Categories, []any{}, entity.Categories{{Name: "C1", Group: golang.StrPtr("G1")}, {Name: "C2"}}, nil},
+				{e.Categories, []any{}, entity.Categories{{Name: "C1", Group: golang.Ptr("G1")}, {Name: "C2"}}, nil},
 			},
 			args{"GET", ""},
 			want{200, `[{"group":{"name":"G1"},"name":"C1"},{"name":"C2"}]`},

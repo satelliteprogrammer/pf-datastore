@@ -26,27 +26,38 @@ func TestDalImpl_Transaction(t *testing.T) {
 	}
 	type args struct {
 		transactionId int64
-		rows          [][]driver.Value
 	}
 	tests := []struct {
 		name    string
 		fields  fields
 		args    args
+		mocks   [][]driver.Value
 		want    *entity.Transaction
 		wantErr bool
 	}{
 		{
-			"200",
+			"SelectTransaction",
 			fields{db},
-			args{
-				1,
-				[][]driver.Value{
-					{1, date, "income", 1000},
-				}},
+			args{1},
+			[][]driver.Value{
+				{1, date, "income", 1000, nil},
+			},
 			&entity.Transaction{Id: 1, Date: date, Description: "income", Value: decimal.NewFromInt(1000)},
 			false,
 		},
-		{"404", fields{db}, args{2, nil}, nil, false},
+		{
+			"SelectTransactionWithCategory",
+			fields{db},
+			args{1},
+			[][]driver.Value{
+				{1, date, "income", 1000, "C1"},
+			},
+			&entity.Transaction{Id: 1, Date: date, Description: "income", Value: decimal.NewFromInt(1000), Category: golang.Ptr("C1")},
+			false,
+		},
+		{
+			"SelectNoTransaction", fields{db}, args{2}, nil, nil, false,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -55,12 +66,15 @@ func TestDalImpl_Transaction(t *testing.T) {
 			}
 
 			mock.
-				ExpectQuery("^SELECT .* FROM .*transactions t WHERE t.id = \\$1$").
+				ExpectQuery(`
+					^SELECT \w+\.id, \w+\.date, \w+\.description, \w+\.amount, \w+\.name
+					FROM \w+\.transactions \w+
+					LEFT JOIN \w+\.transactions_categorized \w+
+					ON \w+\.id = \w+\.id
+					WHERE \w+\.id = \$1$`).
 				WithArgs(tt.args.transactionId).
 				WillReturnRows(
-					mock.
-						NewRows([]string{"id", "date", "description", "amount"}).
-						AddRows(tt.args.rows...),
+					mock.NewRows([]string{"id", "date", "description", "amount", "category"}).AddRows(tt.mocks...),
 				)
 
 			got, err := d.Transaction(tt.args.transactionId)
@@ -85,30 +99,42 @@ func TestDalImpl_Transactions(t *testing.T) {
 	type fields struct {
 		Db *sql.DB
 	}
-	type args struct {
-		rows [][]driver.Value
-	}
 	tests := []struct {
 		name    string
 		fields  fields
-		args    args
+		mocks   [][]driver.Value
 		want    entity.Transactions
 		wantErr bool
 	}{
 		{
-			"200",
+			"SelectTransactions",
 			fields{db},
-			args{[][]driver.Value{
-				{1, date, "income", 1000},
-				{2, date, "expense", -10.50},
-			}},
+			[][]driver.Value{
+				{1, date, "income", 1000, nil},
+				{2, date, "expense", -10.50, nil},
+			},
 			entity.Transactions{
 				{Id: 1, Date: date, Description: "income", Value: decimal.NewFromInt(1000)},
 				{Id: 2, Date: date, Description: "expense", Value: decimal.NewFromFloat(-10.50)},
 			},
 			false,
 		},
-		{"204", fields{db}, args{}, nil, false},
+		{
+			"SelectTransactionsWithCategory",
+			fields{db},
+			[][]driver.Value{
+				{1, date, "income", 1000, "C1"},
+				{2, date, "expense", -10.50, nil},
+			},
+			entity.Transactions{
+				{Id: 1, Date: date, Description: "income", Value: decimal.NewFromInt(1000), Category: golang.Ptr("C1")},
+				{Id: 2, Date: date, Description: "expense", Value: decimal.NewFromFloat(-10.50)},
+			},
+			false,
+		},
+		{
+			"SelectNoTransactions", fields{db}, nil, nil, false,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -117,12 +143,14 @@ func TestDalImpl_Transactions(t *testing.T) {
 			}
 
 			mock.
-				ExpectQuery("^SELECT .* FROM .*transactions t$").
+				ExpectQuery(`
+					^SELECT \w+\.id, \w+\.date, \w+\.description, \w+\.amount, \w+\.name
+					FROM \w+\.transactions \w+
+					LEFT JOIN \w+\.transactions_categorized \w+
+					ON \w+\.id = \w+\.id`).
 				WithoutArgs().
 				WillReturnRows(
-					mock.
-						NewRows([]string{"id", "date", "description", "amount"}).
-						AddRows(tt.args.rows...),
+					mock.NewRows([]string{"id", "date", "description", "amount", "category"}).AddRows(tt.mocks...),
 				)
 
 			got, err := dal.Transactions()
@@ -324,27 +352,37 @@ func TestDalImpl_UpdateTransaction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	date := time.Now()
 
 	type fields struct {
 		Db *sql.DB
 	}
 	type args struct {
-		t entity.Transaction
+		id       entity.TransactionId
+		category *entity.CategoryName
 	}
 	tests := []struct {
 		name    string
 		fields  fields
 		args    args
-		want    entity.Transaction
+		mocks   driver.Result
+		want    bool
 		wantErr bool
 	}{
 		{
 			"SuccessfulUpdate",
 			fields{db},
-			args{entity.Transaction{Id: entity.InvalidId, Date: date, Description: "freedom", Value: decimal.NewFromInt(9000)}},
-			entity.Transaction{Id: entity.InvalidId, Date: date, Description: "freedom", Value: decimal.NewFromInt(9000)},
+			args{id: entity.InvalidId, category: golang.Ptr("C1")},
+			sqlmock.NewResult(0, 1),
+			true,
 			false,
+		},
+		{
+			"UnsuccessfulUpdate",
+			fields{db},
+			args{id: entity.InvalidId, category: golang.Ptr("C1")},
+			sqlmock.NewResult(0, 0),
+			false,
+			true,
 		},
 	}
 	for _, tt := range tests {
@@ -355,13 +393,13 @@ func TestDalImpl_UpdateTransaction(t *testing.T) {
 
 			mock.
 				ExpectExec(`
-					UPDATE pfbudget.transactions
-					SET date = \$2, description = \$3, amount = \$4
+					UPDATE \w+\.transactions_categorized
+					SET name = \$2
 					WHERE id = \$1`).
-				WithArgs(tt.args.t.Id, tt.args.t.Date, tt.args.t.Description, tt.args.t.Value).
-				WillReturnResult(sqlmock.NewResult(0, 1))
+				WithArgs(tt.args.id, tt.args.category).
+				WillReturnResult(tt.mocks)
 
-			got, err := dal.UpdateTransaction(tt.args.t)
+			got, err := dal.UpdateTransaction(tt.args.id, tt.args.category)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("DalImpl.UpdateTransaction() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -446,14 +484,14 @@ func TestDalImpl_Categories(t *testing.T) {
 			"SelectCategories",
 			fields{db},
 			[][]driver.Value{{"C1", "G1"}},
-			entity.Categories{{Name: "C1", Group: golang.StrPtr("G1")}},
+			entity.Categories{{Name: "C1", Group: golang.Ptr("G1")}},
 			false,
 		},
 		{
 			"SelectMutipleCategories",
 			fields{db},
 			[][]driver.Value{{"C1", "G1"}, {"C2", nil}},
-			entity.Categories{{Name: "C1", Group: golang.StrPtr("G1")}, {Name: "C2"}},
+			entity.Categories{{Name: "C1", Group: golang.Ptr("G1")}, {Name: "C2"}},
 			false,
 		},
 		{

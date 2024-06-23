@@ -3,6 +3,7 @@ package dal
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"log"
 
 	"git.rosemyrtle.work/personal-finance/server/internal/entity"
@@ -19,7 +20,15 @@ func (dal *DalImpl) Transaction(transactionId int64) (*entity.Transaction, error
 		log.Panic("database not available")
 	}
 
-	rows, err := dal.Db.Query("SELECT t.id, t.date, t.description, t.amount FROM pfbudget.transactions t WHERE t.id = $1", transactionId)
+	stmt := `
+	SELECT t.id, t.date, t.description, t.amount, tc.name
+	FROM pfbudget.transactions t
+	LEFT JOIN pfbudget.transactions_categorized tc
+	ON t.id = tc.id
+	WHERE t.id = $1
+	`
+
+	rows, err := dal.Db.Query(stmt, transactionId)
 	if err != nil {
 		return nil, err
 	}
@@ -39,7 +48,14 @@ func (dal *DalImpl) Transactions() (entity.Transactions, error) {
 		log.Panic("database not available")
 	}
 
-	rows, err := dal.Db.Query("SELECT t.id, t.date, t.description, t.amount FROM pfbudget.transactions t")
+	stmt := `
+	SELECT t.id, t.date, t.description, t.amount, tc.name
+	FROM pfbudget.transactions t
+	LEFT JOIN pfbudget.transactions_categorized tc
+	ON t.id = tc.id
+	`
+
+	rows, err := dal.Db.Query(stmt)
 	if err != nil {
 		return entity.Transactions{}, err
 	}
@@ -69,34 +85,40 @@ func (dal *DalImpl) InsertTransaction(t entity.Transaction) (entity.Transaction,
 	return t, nil
 }
 
-func (dal *DalImpl) UpdateTransaction(t entity.Transaction) (entity.Transaction, error) {
+func (dal *DalImpl) UpdateTransaction(id entity.TransactionId, category *entity.CategoryName) (bool, error) {
 	log.Print("DAL::UpdateTransaction")
 
 	if dal.Db == nil {
 		log.Panic("database not available")
 	}
 
+	if category == nil {
+		return false, errors.New("missing category")
+	}
+
+	// TODO(#31): build stmt from existing (!=nil) arguments
 	stmt := `
-	UPDATE pfbudget.transactions
-	SET date = $2, description = $3, amount = $4
+	UPDATE pfbudget.transactions_categorized
+	SET name = $2
 	WHERE id = $1
 	`
 
-	result, err := dal.Db.Exec(stmt, t.Id, t.Date, t.Description, t.Value)
+	result, err := dal.Db.Exec(stmt, id, *category)
 	if err != nil {
-		return entity.Transaction{}, err
+		return false, err
 	}
 
 	nAffected, err := result.RowsAffected()
 	if err != nil {
-		return entity.Transaction{}, err
+		return false, err
 	}
 
+	// TODO: find if this value can be different than 1, otherwise the func return can only be error
 	if nAffected != 1 {
-		return t, errors.New("more than 1 row affected")
+		return false, fmt.Errorf("%d rows affected", nAffected)
 	}
 
-	return t, nil
+	return true, nil
 }
 
 func (dal *DalImpl) TransactionExists(id uint64) (bool, error) {

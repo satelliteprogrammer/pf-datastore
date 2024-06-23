@@ -2,7 +2,7 @@ package golang
 
 import "go.uber.org/mock/gomock"
 
-func StrPtr(s string) *string { return &s }
+func Ptr[T any](v T) *T { return &v }
 
 func Call(fn any, args ...any) *gomock.Call {
 	switch fn := fn.(type) {
