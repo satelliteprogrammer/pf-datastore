@@ -25,3 +25,16 @@ type Bank struct {
 }
 
 type Banks = []Bank
+
+type Category struct {
+	Name  string
+	Group *string
+}
+
+type Categories = []Category
+
+type CategoryGroup struct {
+	Name string
+}
+
+type CategoryGroups = []CategoryGroup
