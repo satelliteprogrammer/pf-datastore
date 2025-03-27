@@ -49,9 +49,19 @@ func (server *ServerImpl) GetBankById(ctx echo.Context, bankId string) error {
 func (server *ServerImpl) GetTransactions(ctx echo.Context, params GetTransactionsParams) error {
 	log.Print("GetTransactions")
 
-	transactions, err := server.Dal.Transactions()
+	limit := 100
+	if params.Limit != nil {
+		limit = int(*params.Limit)
+	}
+
+	offset := 0
+	if params.Offset != nil {
+		offset = int(*params.Offset)
+	}
+
+	transactions, err := server.Dal.Transactions(limit, offset)
 	if err != nil {
-		return ctx.NoContent(http.StatusInternalServerError)
+		return err
 	}
 
 	if len(transactions) == 0 {

@@ -142,18 +142,23 @@ func TestDalImpl_Transactions(t *testing.T) {
 				Db: tt.fields.Db,
 			}
 
+			limit, offset := 0, 0
+
 			mock.
 				ExpectQuery(`
 					^SELECT \w+\.id, \w+\.date, \w+\.description, \w+\.amount, \w+\.name
 					FROM \w+\.transactions \w+
 					LEFT JOIN \w+\.transactions_categorized \w+
-					ON \w+\.id = \w+\.id`).
-				WithoutArgs().
+					ON \w+\.id = \w+\.id
+					ORDER BY \w+\.date DESC
+					LIMIT \$1
+					OFFSET \$2`).
+				WithArgs(limit, offset).
 				WillReturnRows(
 					mock.NewRows([]string{"id", "date", "description", "amount", "category"}).AddRows(tt.mocks...),
 				)
 
-			got, err := dal.Transactions()
+			got, err := dal.Transactions(limit, offset)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("DalImpl.Transactions() error = %v, wantErr %v", err, tt.wantErr)
 				return

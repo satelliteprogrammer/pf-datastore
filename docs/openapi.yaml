@@ -36,7 +36,8 @@ paths:
           schema:
             type: integer
             format: int32
-            default: -1
+            default: 0
+            minimum: 0
         - name: bank
           in: query
           description: ID of the bank

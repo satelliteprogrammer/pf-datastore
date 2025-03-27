@@ -142,14 +142,14 @@ func TestServerImpl_GetTransactions(t *testing.T) {
 		{
 			"200",
 			fields{mock_dal},
-			args{GetTransactionsParams{}},
+			args{GetTransactionsParams{Limit: golang.Ptr[int32](100), Offset: golang.Ptr[int32](0)}},
 			false,
 			entity.Transactions{{Id: 1, Date: time.Now(), Description: "desc#1", Value: decimal.New(0, 0)}},
 		},
 		{
 			"204",
 			fields{mock_dal},
-			args{GetTransactionsParams{}},
+			args{GetTransactionsParams{Limit: golang.Ptr[int32](100), Offset: golang.Ptr[int32](0)}},
 			false,
 			entity.Transactions{},
 		},
@@ -164,7 +164,7 @@ func TestServerImpl_GetTransactions(t *testing.T) {
 			rec := httptest.NewRecorder()
 			ctx := echo.New().NewContext(req, rec)
 
-			mock_dal.EXPECT().Transactions().Return(tt.mocks, nil).Times(1)
+			mock_dal.EXPECT().Transactions(int(*tt.args.params.Limit), int(*tt.args.params.Offset)).Return(tt.mocks, nil).Times(1)
 
 			if err := pf.GetTransactions(ctx, tt.args.params); (err != nil) != tt.wantErr {
 				t.Errorf("ServerImpl.GetTransactions() error = %v,", err)
