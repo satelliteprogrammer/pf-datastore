@@ -59,7 +59,7 @@ func (server *ServerImpl) GetTransactions(ctx echo.Context, params GetTransactio
 		offset = int(*params.Offset)
 	}
 
-	transactions, err := server.Dal.Transactions(limit, offset)
+	transactions, err := server.Dal.Transactions(limit, offset, params.Category)
 	if err != nil {
 		return err
 	}

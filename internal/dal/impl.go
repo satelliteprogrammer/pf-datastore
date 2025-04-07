@@ -41,8 +41,8 @@ func (dal *DalImpl) Transaction(transactionId int64) (*entity.Transaction, error
 	return &transactions[0], nil
 }
 
-func (dal *DalImpl) Transactions(limit, offset int) (entity.Transactions, error) {
-	log.Print("DAL::Transactions", "limit", limit, "offset", offset)
+func (dal *DalImpl) Transactions(limit, offset int, category *string) (entity.Transactions, error) {
+	log.Print("DAL::Transactions", "limit", limit, "offset", offset, "category", category)
 
 	if dal.Db == nil {
 		log.Panic("database not available")
@@ -53,12 +53,21 @@ func (dal *DalImpl) Transactions(limit, offset int) (entity.Transactions, error)
 	FROM pfbudget.transactions t
 	LEFT JOIN pfbudget.transactions_categorized tc
 	ON t.id = tc.id
+	`
+	args := []any{limit, offset}
+
+	if category != nil {
+		stmt += `WHERE tc.name SIMILAR TO '%' || $3 || '%'`
+		args = append(args, *category)
+	}
+	stmt += `
 	ORDER BY t.date DESC
 	LIMIT $1
 	OFFSET $2
 	`
+	log.Print(stmt, args)
 
-	rows, err := dal.Db.Query(stmt, limit, offset)
+	rows, err := dal.Db.Query(stmt, args...)
 	if err != nil {
 		return entity.Transactions{}, err
 	}

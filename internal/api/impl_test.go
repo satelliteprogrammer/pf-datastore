@@ -147,6 +147,17 @@ func TestServerImpl_GetTransactions(t *testing.T) {
 			entity.Transactions{{Id: 1, Date: time.Now(), Description: "desc#1", Value: decimal.New(0, 0)}},
 		},
 		{
+			"200+category",
+			fields{mock_dal},
+			args{GetTransactionsParams{
+				Limit:    golang.Ptr[int32](100),
+				Offset:   golang.Ptr[int32](0),
+				Category: golang.Ptr("cat"),
+			}},
+			false,
+			entity.Transactions{{Id: 1, Date: time.Now(), Description: "desc#1", Value: decimal.New(0, 0), Category: golang.Ptr("cat")}},
+		},
+		{
 			"204",
 			fields{mock_dal},
 			args{GetTransactionsParams{Limit: golang.Ptr[int32](100), Offset: golang.Ptr[int32](0)}},
@@ -164,13 +175,16 @@ func TestServerImpl_GetTransactions(t *testing.T) {
 			rec := httptest.NewRecorder()
 			ctx := echo.New().NewContext(req, rec)
 
-			mock_dal.EXPECT().Transactions(int(*tt.args.params.Limit), int(*tt.args.params.Offset)).Return(tt.mocks, nil).Times(1)
+			mock_dal.EXPECT().
+				Transactions(int(*tt.args.params.Limit), int(*tt.args.params.Offset), tt.args.params.Category).
+				Return(tt.mocks, nil).
+				Times(1)
 
 			if err := pf.GetTransactions(ctx, tt.args.params); (err != nil) != tt.wantErr {
 				t.Errorf("ServerImpl.GetTransactions() error = %v,", err)
 			}
 
-			code, _ := strconv.Atoi(tt.name)
+			code, _ := strconv.Atoi(strings.Split(tt.name, "+")[0])
 			assert.Equal(t, code, rec.Code)
 		})
 	}

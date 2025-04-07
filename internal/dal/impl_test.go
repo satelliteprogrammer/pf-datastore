@@ -99,9 +99,14 @@ func TestDalImpl_Transactions(t *testing.T) {
 	type fields struct {
 		Db *sql.DB
 	}
+	type args struct {
+		limit, offset int
+		category      *string
+	}
 	tests := []struct {
 		name    string
 		fields  fields
+		args    args
 		mocks   [][]driver.Value
 		want    entity.Transactions
 		wantErr bool
@@ -109,6 +114,7 @@ func TestDalImpl_Transactions(t *testing.T) {
 		{
 			"SelectTransactions",
 			fields{db},
+			args{limit: 30, offset: 0, category: nil},
 			[][]driver.Value{
 				{1, date, "income", 1000, nil},
 				{2, date, "expense", -10.50, nil},
@@ -122,6 +128,7 @@ func TestDalImpl_Transactions(t *testing.T) {
 		{
 			"SelectTransactionsWithCategory",
 			fields{db},
+			args{limit: 30, offset: 0, category: golang.Ptr("C1")},
 			[][]driver.Value{
 				{1, date, "income", 1000, "C1"},
 				{2, date, "expense", -10.50, nil},
@@ -133,7 +140,7 @@ func TestDalImpl_Transactions(t *testing.T) {
 			false,
 		},
 		{
-			"SelectNoTransactions", fields{db}, nil, nil, false,
+			"SelectNoTransactions", fields{db}, args{limit: 30, offset: 0, category: nil}, nil, nil, false,
 		},
 	}
 	for _, tt := range tests {
@@ -142,23 +149,31 @@ func TestDalImpl_Transactions(t *testing.T) {
 				Db: tt.fields.Db,
 			}
 
-			limit, offset := 0, 0
+			args := []driver.Value{tt.args.limit, tt.args.offset}
+			stmt := `
+			^SELECT \w+\.id, \w+\.date, \w+\.description, \w+\.amount, \w+\.name
+			FROM \w+\.transactions \w+
+			LEFT JOIN \w+\.transactions_categorized \w+
+			ON \w+\.id = \w+\.id
+			`
+			if tt.args.category != nil {
+				stmt += `WHERE \w+\.name SIMILAR TO '%' || \$3 || '%'`
+				args = append(args, *tt.args.category)
+			}
+			stmt += `
+			ORDER BY \w+\.date DESC
+			LIMIT \$1
+			OFFSET \$2
+			`
 
 			mock.
-				ExpectQuery(`
-					^SELECT \w+\.id, \w+\.date, \w+\.description, \w+\.amount, \w+\.name
-					FROM \w+\.transactions \w+
-					LEFT JOIN \w+\.transactions_categorized \w+
-					ON \w+\.id = \w+\.id
-					ORDER BY \w+\.date DESC
-					LIMIT \$1
-					OFFSET \$2`).
-				WithArgs(limit, offset).
+				ExpectQuery(stmt).
+				WithArgs(args...).
 				WillReturnRows(
 					mock.NewRows([]string{"id", "date", "description", "amount", "category"}).AddRows(tt.mocks...),
 				)
 
-			got, err := dal.Transactions(limit, offset)
+			got, err := dal.Transactions(tt.args.limit, tt.args.offset, tt.args.category)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("DalImpl.Transactions() error = %v, wantErr %v", err, tt.wantErr)
 				return
