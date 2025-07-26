@@ -116,8 +116,8 @@ func TestDalImpl_Transactions(t *testing.T) {
 			fields{db},
 			args{limit: 30, offset: 0, category: nil},
 			[][]driver.Value{
-				{1, date, "income", 1000, nil},
-				{2, date, "expense", -10.50, nil},
+				{1, date, "income", 1000, nil, 2},
+				{2, date, "expense", -10.50, nil, 2},
 			},
 			entity.Transactions{
 				{Id: 1, Date: date, Description: "income", Value: decimal.NewFromInt(1000)},
@@ -130,8 +130,8 @@ func TestDalImpl_Transactions(t *testing.T) {
 			fields{db},
 			args{limit: 30, offset: 0, category: golang.Ptr("C1")},
 			[][]driver.Value{
-				{1, date, "income", 1000, "C1"},
-				{2, date, "expense", -10.50, nil},
+				{1, date, "income", 1000, "C1", 2},
+				{2, date, "expense", -10.50, nil, 2},
 			},
 			entity.Transactions{
 				{Id: 1, Date: date, Description: "income", Value: decimal.NewFromInt(1000), Category: golang.Ptr("C1")},
@@ -151,7 +151,7 @@ func TestDalImpl_Transactions(t *testing.T) {
 
 			args := []driver.Value{tt.args.limit, tt.args.offset}
 			stmt := `
-			^SELECT \w+\.id, \w+\.date, \w+\.description, \w+\.amount, \w+\.name
+			^SELECT \w+\.id, \w+\.date, \w+\.description, \w+\.amount, \w+\.name, count\(\*\) OVER\(\) AS total_count
 			FROM \w+\.transactions \w+
 			LEFT JOIN \w+\.transactions_categorized \w+
 			ON \w+\.id = \w+\.id
@@ -170,10 +170,10 @@ func TestDalImpl_Transactions(t *testing.T) {
 				ExpectQuery(stmt).
 				WithArgs(args...).
 				WillReturnRows(
-					mock.NewRows([]string{"id", "date", "description", "amount", "category"}).AddRows(tt.mocks...),
+					mock.NewRows([]string{"id", "date", "description", "amount", "category", "total_count"}).AddRows(tt.mocks...),
 				)
 
-			got, err := dal.Transactions(tt.args.limit, tt.args.offset, tt.args.category)
+			got, _, err := dal.Transactions(tt.args.limit, tt.args.offset, tt.args.category)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("DalImpl.Transactions() error = %v, wantErr %v", err, tt.wantErr)
 				return

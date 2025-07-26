@@ -56,7 +56,8 @@ func main() {
 
 	// 3.3. CORS
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
-		AllowOrigins: []string{"*"},
+		AllowOrigins:  []string{"*"},
+		ExposeHeaders: []string{"X-Total-Count"},
 	}))
 
 	// 3.4. register implemented handlers

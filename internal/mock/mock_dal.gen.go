@@ -56,10 +56,10 @@ func (mr *MockDALMockRecorder) Bank(bankId any) *gomock.Call {
 }
 
 // Banks mocks base method.
-func (m *MockDAL) Banks() ([]entity.Bank, error) {
+func (m *MockDAL) Banks() (entity.Banks, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Banks")
-	ret0, _ := ret[0].([]entity.Bank)
+	ret0, _ := ret[0].(entity.Banks)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -71,10 +71,10 @@ func (mr *MockDALMockRecorder) Banks() *gomock.Call {
 }
 
 // Categories mocks base method.
-func (m *MockDAL) Categories() ([]entity.Category, error) {
+func (m *MockDAL) Categories() (entity.Categories, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Categories")
-	ret0, _ := ret[0].([]entity.Category)
+	ret0, _ := ret[0].(entity.Categories)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -131,12 +131,13 @@ func (mr *MockDALMockRecorder) TransactionExists(arg0 any) *gomock.Call {
 }
 
 // Transactions mocks base method.
-func (m *MockDAL) Transactions(limit, offset int, category *string) ([]entity.Transaction, error) {
+func (m *MockDAL) Transactions(limit, offset int, category *string) (entity.Transactions, uint, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Transactions", limit, offset, category)
-	ret0, _ := ret[0].([]entity.Transaction)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
+	ret0, _ := ret[0].(entity.Transactions)
+	ret1, _ := ret[1].(uint)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
 }
 
 // Transactions indicates an expected call of Transactions.
@@ -146,7 +147,7 @@ func (mr *MockDALMockRecorder) Transactions(limit, offset, category any) *gomock
 }
 
 // UpdateTransaction mocks base method.
-func (m *MockDAL) UpdateTransaction(arg0 uint64, arg1 *string) (bool, error) {
+func (m *MockDAL) UpdateTransaction(arg0 entity.TransactionId, arg1 *entity.CategoryName) (bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateTransaction", arg0, arg1)
 	ret0, _ := ret[0].(bool)

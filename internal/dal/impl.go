@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"time"
 
 	"git.rosemyrtle.work/personal-finance/server/internal/entity"
+	"github.com/shopspring/decimal"
 )
 
 type DalImpl struct {
@@ -42,7 +44,7 @@ func (dal *DalImpl) Transaction(transactionId int64) (*entity.Transaction, error
 	return &transactions[0], nil
 }
 
-func (dal *DalImpl) Transactions(limit, offset int, category *string) (entity.Transactions, error) {
+func (dal *DalImpl) Transactions(limit, offset int, category *string) (entity.Transactions, uint, error) {
 	log.Print("DAL::Transactions", "limit", limit, "offset", offset, "category", category)
 
 	if dal.Db == nil {
@@ -50,7 +52,7 @@ func (dal *DalImpl) Transactions(limit, offset int, category *string) (entity.Tr
 	}
 
 	stmts := []string{
-		"SELECT t.id, t.date, t.description, t.amount, tc.name",
+		"SELECT t.id, t.date, t.description, t.amount, tc.name, count(*) OVER() AS total_count",
 		"FROM pfbudget.transactions t",
 		"LEFT JOIN pfbudget.transactions_categorized tc ON t.id = tc.id",
 	}
@@ -71,10 +73,29 @@ func (dal *DalImpl) Transactions(limit, offset int, category *string) (entity.Tr
 
 	rows, err := dal.Db.Query(stmt, args...)
 	if err != nil {
-		return entity.Transactions{}, err
+		return nil, 0, err
 	}
 
-	return convert[entity.Transaction](rows), nil
+	type TransactionWithCount struct {
+		Id          entity.TransactionId
+		Date        time.Time
+		Description string
+		Value       decimal.Decimal
+		Category    *entity.CategoryName
+		TotalCount  uint
+	}
+
+	transactions_with_count := convert[TransactionWithCount](rows)
+	if len(transactions_with_count) == 0 {
+		return nil, 0, nil
+	}
+
+	var ans entity.Transactions
+	for _, twc := range transactions_with_count {
+		t := entity.Transaction{Id: twc.Id, Date: twc.Date, Description: twc.Description, Value: twc.Value, Category: twc.Category}
+		ans = append(ans, t)
+	}
+	return ans, transactions_with_count[0].TotalCount, nil
 }
 
 func (dal *DalImpl) InsertTransaction(t entity.Transaction) (entity.Transaction, error) {

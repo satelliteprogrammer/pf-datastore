@@ -177,7 +177,7 @@ func TestServerImpl_GetTransactions(t *testing.T) {
 
 			mock_dal.EXPECT().
 				Transactions(int(*tt.args.params.Limit), int(*tt.args.params.Offset), tt.args.params.Category).
-				Return(tt.mocks, nil).
+				Return(tt.mocks, uint(1), nil).
 				Times(1)
 
 			if err := pf.GetTransactions(ctx, tt.args.params); (err != nil) != tt.wantErr {

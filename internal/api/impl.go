@@ -3,6 +3,7 @@ package api
 import (
 	"log"
 	"net/http"
+	"strconv"
 
 	"git.rosemyrtle.work/personal-finance/server/internal/dal"
 	"git.rosemyrtle.work/personal-finance/server/internal/entity"
@@ -59,7 +60,7 @@ func (server *ServerImpl) GetTransactions(ctx echo.Context, params GetTransactio
 		offset = int(*params.Offset)
 	}
 
-	transactions, err := server.Dal.Transactions(limit, offset, params.Category)
+	transactions, totalCount, err := server.Dal.Transactions(limit, offset, params.Category)
 	if err != nil {
 		return err
 	}
@@ -68,6 +69,7 @@ func (server *ServerImpl) GetTransactions(ctx echo.Context, params GetTransactio
 		return ctx.NoContent(http.StatusNoContent)
 	}
 
+	ctx.Response().Header().Set("X-Total-Count", strconv.FormatUint(uint64(totalCount), 10))
 	return ctx.JSON(http.StatusOK, convertTransactions(transactions))
 }
 

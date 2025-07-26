@@ -55,6 +55,11 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Transactions"
+          headers:
+            X-Total-Count:
+              description: Total number of transactions
+              schema:
+                type: integer
         "204":
           description: No transactions
     post:
