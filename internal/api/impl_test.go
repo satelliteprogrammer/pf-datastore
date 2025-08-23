@@ -147,6 +147,17 @@ func TestServerImpl_GetTransactions(t *testing.T) {
 			entity.Transactions{{Id: 1, Date: time.Now(), Description: "desc#1", Value: decimal.New(0, 0)}},
 		},
 		{
+			"200+description",
+			fields{mock_dal},
+			args{GetTransactionsParams{
+				Limit:       golang.Ptr[int32](100),
+				Offset:      golang.Ptr[int32](0),
+				Description: golang.Ptr("desc#1"),
+			}},
+			false,
+			entity.Transactions{{Id: 1, Date: time.Now(), Description: "desc#1", Value: decimal.New(0, 0), Category: golang.Ptr("cat")}},
+		},
+		{
 			"200+category",
 			fields{mock_dal},
 			args{GetTransactionsParams{
@@ -176,7 +187,7 @@ func TestServerImpl_GetTransactions(t *testing.T) {
 			ctx := echo.New().NewContext(req, rec)
 
 			mock_dal.EXPECT().
-				Transactions(int(*tt.args.params.Limit), int(*tt.args.params.Offset), tt.args.params.Category).
+				Transactions(int(*tt.args.params.Limit), int(*tt.args.params.Offset), tt.args.params.Description, tt.args.params.Category).
 				Return(tt.mocks, uint(1), nil).
 				Times(1)
 

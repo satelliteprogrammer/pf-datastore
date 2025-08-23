@@ -63,8 +63,8 @@ func (dal *DalImpl) Transaction(transactionId int64) (*entity.Transaction, error
 	return &transactions[0], nil
 }
 
-func (dal *DalImpl) Transactions(limit, offset int, category *string) (entity.Transactions, uint, error) {
-	log.Print("DAL::Transactions", "limit", limit, "offset", offset, "category", category)
+func (dal *DalImpl) Transactions(limit, offset int, description *string, category *string) (entity.Transactions, uint, error) {
+	log.Print("DAL::Transactions", "limit", limit, "offset", offset, "description", description, "category", category)
 
 	if dal.Db == nil {
 		log.Panic("database not available")
@@ -84,8 +84,12 @@ func (dal *DalImpl) Transactions(limit, offset int, category *string) (entity.Tr
 		Limit(uint(limit)).
 		Offset(uint(offset))
 
+	if description != nil {
+		ds = ds.Where(t.Col("description").ILike("%" + *description + "%"))
+	}
+
 	if category != nil {
-		ds = ds.Where(tc.Col("name").ILike(*category))
+		ds = ds.Where(tc.Col("name").ILike("%" + *category + "%"))
 	}
 
 	sqlStr, args, err := ds.Prepared(true).ToSQL()

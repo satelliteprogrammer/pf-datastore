@@ -96,6 +96,7 @@ func TestDalImpl_Transactions(t *testing.T) {
 	}
 	type args struct {
 		limit, offset int
+		description   *string
 		category      *string
 	}
 	tests := []struct {
@@ -109,7 +110,7 @@ func TestDalImpl_Transactions(t *testing.T) {
 		{
 			"SelectTransactions",
 			fields{db},
-			args{limit: 30, offset: 30, category: nil},
+			args{limit: 30, offset: 30, description: nil, category: nil},
 			[][]driver.Value{
 				{1, date, "income", 1000, nil, 2},
 				{2, date, "expense", -10.50, nil, 2},
@@ -121,21 +122,35 @@ func TestDalImpl_Transactions(t *testing.T) {
 			false,
 		},
 		{
-			"SelectTransactionsWithCategory",
+			"SelectTransactionsWithDescription",
 			fields{db},
-			args{limit: 30, offset: 30, category: golang.Ptr("C1")},
+			args{limit: 30, offset: 30, description: golang.Ptr("income"), category: nil},
 			[][]driver.Value{
-				{1, date, "income", 1000, "C1", 2},
-				{2, date, "expense", -10.50, nil, 2},
+				{1, date, "income #1", 1000, "C1", 2},
+				{2, date, "income #2", -10.50, nil, 2},
 			},
 			entity.Transactions{
-				{Id: 1, Date: date, Description: "income", Value: decimal.NewFromInt(1000), Category: golang.Ptr("C1")},
-				{Id: 2, Date: date, Description: "expense", Value: decimal.NewFromFloat(-10.50)},
+				{Id: 1, Date: date, Description: "income #1", Value: decimal.NewFromInt(1000), Category: golang.Ptr("C1")},
+				{Id: 2, Date: date, Description: "income #2", Value: decimal.NewFromFloat(-10.50)},
 			},
 			false,
 		},
 		{
-			"SelectNoTransactions", fields{db}, args{limit: 30, offset: 30, category: nil}, nil, nil, false,
+			"SelectTransactionsWithCategory",
+			fields{db},
+			args{limit: 30, offset: 30, description: nil, category: golang.Ptr("C1")},
+			[][]driver.Value{
+				{1, date, "income", 1000, "C1", 2},
+				{2, date, "expense", -10.50, "C1", 2},
+			},
+			entity.Transactions{
+				{Id: 1, Date: date, Description: "income", Value: decimal.NewFromInt(1000), Category: golang.Ptr("C1")},
+				{Id: 2, Date: date, Description: "expense", Value: decimal.NewFromFloat(-10.50), Category: golang.Ptr("C1")},
+			},
+			false,
+		},
+		{
+			"SelectNoTransactions", fields{db}, args{limit: 30, offset: 30, description: nil, category: nil}, nil, nil, false,
 		},
 	}
 	for _, tt := range tests {
@@ -146,9 +161,13 @@ func TestDalImpl_Transactions(t *testing.T) {
 
 			args := []driver.Value{}
 			stmt := "^SELECT.*id.*date.*description.*amount.*name.*count\\(\\*\\) OVER\\(\\) AS total_count"
+			if tt.args.description != nil {
+				stmt += ".*WHERE.*description.*ILIKE \\?"
+				args = append(args, "%"+*tt.args.description+"%")
+			}
 			if tt.args.category != nil {
 				stmt += ".*WHERE.*name.*ILIKE \\?"
-				args = append(args, *tt.args.category)
+				args = append(args, "%"+*tt.args.category+"%")
 			}
 			stmt += ".*ORDER BY.*date.*DESC LIMIT \\? OFFSET \\?"
 			args = append(args, tt.args.limit, tt.args.offset)
@@ -160,7 +179,7 @@ func TestDalImpl_Transactions(t *testing.T) {
 					mock.NewRows([]string{"id", "date", "description", "amount", "category", "total_count"}).AddRows(tt.mocks...),
 				)
 
-			got, _, err := dal.Transactions(tt.args.limit, tt.args.offset, tt.args.category)
+			got, _, err := dal.Transactions(tt.args.limit, tt.args.offset, tt.args.description, tt.args.category)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("DalImpl.Transactions() error = %v, wantErr %v", err, tt.wantErr)
 				return

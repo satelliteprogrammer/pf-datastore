@@ -131,9 +131,9 @@ func (mr *MockDALMockRecorder) TransactionExists(arg0 any) *gomock.Call {
 }
 
 // Transactions mocks base method.
-func (m *MockDAL) Transactions(limit, offset int, category *string) (entity.Transactions, uint, error) {
+func (m *MockDAL) Transactions(limit, offset int, description, category *string) (entity.Transactions, uint, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Transactions", limit, offset, category)
+	ret := m.ctrl.Call(m, "Transactions", limit, offset, description, category)
 	ret0, _ := ret[0].(entity.Transactions)
 	ret1, _ := ret[1].(uint)
 	ret2, _ := ret[2].(error)
@@ -141,9 +141,9 @@ func (m *MockDAL) Transactions(limit, offset int, category *string) (entity.Tran
 }
 
 // Transactions indicates an expected call of Transactions.
-func (mr *MockDALMockRecorder) Transactions(limit, offset, category any) *gomock.Call {
+func (mr *MockDALMockRecorder) Transactions(limit, offset, description, category any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Transactions", reflect.TypeOf((*MockDAL)(nil).Transactions), limit, offset, category)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Transactions", reflect.TypeOf((*MockDAL)(nil).Transactions), limit, offset, description, category)
 }
 
 // UpdateTransaction mocks base method.

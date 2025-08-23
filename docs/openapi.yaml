@@ -16,6 +16,12 @@ paths:
       summary: Retrieve existing transactions
       operationId: getTransactions
       parameters:
+        - name: description
+          in: query
+          description: filter by transaction description
+          schema:
+            type: string
+            nullable: true
         - name: category
           in: query
           description: filter by transaction category
