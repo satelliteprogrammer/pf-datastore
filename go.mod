@@ -5,6 +5,7 @@ go 1.21.1
 require (
 	github.com/DATA-DOG/go-sqlmock v1.5.2
 	github.com/deepmap/oapi-codegen/v2 v2.1.0
+	github.com/doug-martin/goqu/v9 v9.0.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.5.5
 	github.com/joho/godotenv v1.5.1

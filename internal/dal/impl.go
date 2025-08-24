@@ -5,16 +5,27 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"strings"
 	"time"
 
 	"git.rosemyrtle.work/personal-finance/server/internal/entity"
+	"github.com/doug-martin/goqu/v9"
 	"github.com/shopspring/decimal"
 )
 
 type DalImpl struct {
-	Db *sql.DB
+	Db      *sql.DB
+	Dialect goqu.DialectWrapper
 }
+
+// Table aliases
+var (
+	schema = goqu.S("pfbudget")
+	t      = schema.Table("transactions")
+	tc     = schema.Table("transactions_categorized")
+	b      = schema.Table("banks")
+	bn     = schema.Table("banks_nordigen")
+	c      = schema.Table("categories")
+)
 
 func (dal *DalImpl) Transaction(transactionId int64) (*entity.Transaction, error) {
 	log.Printf("DAL::Transaction(%v)", transactionId)
@@ -23,15 +34,23 @@ func (dal *DalImpl) Transaction(transactionId int64) (*entity.Transaction, error
 		log.Panic("database not available")
 	}
 
-	stmts := []string{
-		"SELECT t.id, t.date, t.description, t.amount, tc.name",
-		"FROM pfbudget.transactions t",
-		"LEFT JOIN pfbudget.transactions_categorized tc ON t.id = tc.id",
-		"WHERE t.id = $1",
-	}
-	stmt := strings.Join(stmts, "\n") + "\n"
+	ds := dal.Dialect.Select(
+		t.Col("id"),
+		t.Col("date"),
+		t.Col("description"),
+		t.Col("amount"),
+		tc.Col("name"),
+	).
+		From(t).
+		LeftJoin(tc, goqu.On(t.Col("id").Eq(tc.Col("id")))).
+		Where(t.Col("id").Eq(transactionId))
 
-	rows, err := dal.Db.Query(stmt, transactionId)
+	sqlStr, args, err := ds.Prepared(true).ToSQL()
+	if err != nil {
+		log.Panic(err)
+	}
+
+	rows, err := dal.Db.Query(sqlStr, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -51,27 +70,30 @@ func (dal *DalImpl) Transactions(limit, offset int, category *string) (entity.Tr
 		log.Panic("database not available")
 	}
 
-	stmts := []string{
-		"SELECT t.id, t.date, t.description, t.amount, tc.name, count(*) OVER() AS total_count",
-		"FROM pfbudget.transactions t",
-		"LEFT JOIN pfbudget.transactions_categorized tc ON t.id = tc.id",
-	}
-	args := []any{limit, offset}
+	ds := dal.Dialect.Select(
+		t.Col("id"),
+		t.Col("date"),
+		t.Col("description"),
+		t.Col("amount"),
+		tc.Col("name"),
+		goqu.L("count(*) OVER() AS total_count"),
+	).
+		From(t).
+		LeftJoin(tc, goqu.On(t.Col("id").Eq(tc.Col("id")))).
+		Order(t.Col("date").Desc()).
+		Limit(uint(limit)).
+		Offset(uint(offset))
 
 	if category != nil {
-		stmts = append(stmts, "WHERE tc.name SIMILAR TO '%' || $3 || '%'")
-		args = append(args, *category)
+		ds = ds.Where(tc.Col("name").ILike(*category))
 	}
-	stmts = append(stmts,
-		"ORDER BY t.date DESC",
-		"LIMIT $1",
-		"OFFSET $2",
-	)
-	stmt := strings.Join(stmts, "\n") + "\n"
 
-	log.Printf("DAL::Transactions::stmt: %s", stmt)
+	sqlStr, args, err := ds.Prepared(true).ToSQL()
+	if err != nil {
+		return nil, 0, err
+	}
 
-	rows, err := dal.Db.Query(stmt, args...)
+	rows, err := dal.Db.Query(sqlStr, args...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -92,33 +114,39 @@ func (dal *DalImpl) Transactions(limit, offset int, category *string) (entity.Tr
 
 	var ans entity.Transactions
 	for _, twc := range transactions_with_count {
-		t := entity.Transaction{Id: twc.Id, Date: twc.Date, Description: twc.Description, Value: twc.Value, Category: twc.Category}
-		ans = append(ans, t)
+		tx := entity.Transaction{Id: twc.Id, Date: twc.Date, Description: twc.Description, Value: twc.Value, Category: twc.Category}
+		ans = append(ans, tx)
 	}
 	return ans, transactions_with_count[0].TotalCount, nil
 }
 
-func (dal *DalImpl) InsertTransaction(t entity.Transaction) (entity.Transaction, error) {
+func (dal *DalImpl) InsertTransaction(tx entity.Transaction) (entity.Transaction, error) {
 	log.Print("DAL::InsertTransaction")
 
 	if dal.Db == nil {
 		log.Panic("database not available")
 	}
 
-	stmts := []string{
-		"INSERT INTO pfbudget.transactions (date, description, amount)",
-		"VALUES ($1, $2, $3)",
-		"RETURNING id",
-	}
-	stmt := strings.Join(stmts, "\n") + "\n"
+	ds := dal.Dialect.Insert(t).Rows(
+		goqu.Record{
+			"date":        tx.Date,
+			"description": tx.Description,
+			"amount":      tx.Value,
+		}).
+		Returning(t.Col("id"))
 
-	id := new(uint64)
-	if err := dal.Db.QueryRow(stmt, t.Date, t.Description, t.Value).Scan(id); err != nil {
+	sqlStr, args, err := ds.Prepared(true).ToSQL()
+	if err != nil {
 		return entity.Transaction{}, err
 	}
 
-	t.Id = *id
-	return t, nil
+	id := new(uint64)
+	if err := dal.Db.QueryRow(sqlStr, args...).Scan(id); err != nil {
+		return entity.Transaction{}, err
+	}
+
+	tx.Id = *id
+	return tx, nil
 }
 
 func (dal *DalImpl) UpdateTransaction(id entity.TransactionId, category *entity.CategoryName) (bool, error) {
@@ -132,14 +160,17 @@ func (dal *DalImpl) UpdateTransaction(id entity.TransactionId, category *entity.
 		return false, errors.New("missing category")
 	}
 
-	stmts := []string{
-		"UPDATE pfbudget.transactions_categorized",
-		"SET name = $2",
-		"WHERE id = $1",
-	}
-	stmt := strings.Join(stmts, "\n") + "\n"
+	// TODO(43): implement upsert logic
+	ds := dal.Dialect.Update(tc).
+		Set(goqu.Record{"name": *category}).
+		Where(tc.Col("id").Eq(id))
 
-	result, err := dal.Db.Exec(stmt, id, *category)
+	sqlStr, args, err := ds.Prepared(true).ToSQL()
+	if err != nil {
+		return false, err
+	}
+
+	result, err := dal.Db.Exec(sqlStr, args...)
 	if err != nil {
 		return false, err
 	}
@@ -164,18 +195,15 @@ func (dal *DalImpl) TransactionExists(id uint64) (bool, error) {
 		log.Panic("database not available")
 	}
 
-	stmts := []string{
-		"SELECT EXISTS(",
-		"  SELECT 1",
-		"  FROM pfbudget.transactions",
-		"  WHERE id = $1",
-		")",
+	ds := dal.Dialect.Select(goqu.L("EXISTS(SELECT 1 FROM pfbudget.transactions WHERE id = ?)", id))
+
+	sqlStr, args, err := ds.Prepared(true).ToSQL()
+	if err != nil {
+		return false, err
 	}
-	stmt := strings.Join(stmts, "\n") + "\n"
 
 	exists := new(bool)
-	err := dal.Db.QueryRow(stmt, id).Scan(&exists)
-	if err != nil {
+	if err := dal.Db.QueryRow(sqlStr, args...).Scan(exists); err != nil {
 		return false, err
 	}
 
@@ -189,15 +217,21 @@ func (dal *DalImpl) Bank(bankId string) (*entity.Bank, error) {
 		log.Panic("database not available")
 	}
 
-	stmts := []string{
-		"SELECT b.name, b.name, n.requisition_id",
-		"FROM pfbudget.banks b",
-		"JOIN pfbudget.banks_nordigen n ON b.name = n.name",
-		"WHERE b.name = $1",
-	}
-	stmt := strings.Join(stmts, "\n") + "\n"
+	ds := dal.Dialect.Select(
+		b.Col("name"),
+		b.Col("name"),
+		bn.Col("requisition_id"),
+	).
+		From(b).
+		Join(bn, goqu.On(b.Col("name").Eq(bn.Col("name")))).
+		Where(b.Col("name").Eq(bankId))
 
-	rows, err := dal.Db.Query(stmt, bankId)
+	sqlStr, args, err := ds.Prepared(true).ToSQL()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := dal.Db.Query(sqlStr, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -217,14 +251,20 @@ func (dal *DalImpl) Banks() (entity.Banks, error) {
 		log.Panic("database not available")
 	}
 
-	stmts := []string{
-		"SELECT b.name, b.name, n.requisition_id",
-		"FROM pfbudget.banks b",
-		"JOIN pfbudget.banks_nordigen n ON b.name = n.name",
-	}
-	stmt := strings.Join(stmts, "\n") + "\n"
+	ds := dal.Dialect.Select(
+		b.Col("name"),
+		b.Col("name"),
+		bn.Col("requisition_id"),
+	).
+		From(b).
+		Join(bn, goqu.On(b.Col("name").Eq(bn.Col("name"))))
 
-	rows, err := dal.Db.Query(stmt)
+	sqlStr, args, err := ds.Prepared(true).ToSQL()
+	if err != nil {
+		return entity.Banks{}, err
+	}
+
+	rows, err := dal.Db.Query(sqlStr, args...)
 	if err != nil {
 		return entity.Banks{}, err
 	}
@@ -239,13 +279,18 @@ func (dal *DalImpl) Categories() (entity.Categories, error) {
 		log.Panic("database not available")
 	}
 
-	stmts := []string{
-		"SELECT c.name, c.group",
-		"FROM pfbudget.categories c",
-	}
-	stmt := strings.Join(stmts, "\n") + "\n"
+	ds := dal.Dialect.Select(
+		c.Col("name"),
+		c.Col("group"),
+	).
+		From(c)
 
-	rows, err := dal.Db.Query(stmt)
+	sqlStr, args, err := ds.Prepared(true).ToSQL()
+	if err != nil {
+		return []entity.Category{}, err
+	}
+
+	rows, err := dal.Db.Query(sqlStr, args...)
 	if err != nil {
 		return []entity.Category{}, err
 	}

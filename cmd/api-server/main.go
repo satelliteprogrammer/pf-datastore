@@ -9,6 +9,8 @@ import (
 	"git.rosemyrtle.work/personal-finance/server/internal/api"
 	"git.rosemyrtle.work/personal-finance/server/internal/dal"
 
+	"github.com/doug-martin/goqu/v9"
+	_ "github.com/doug-martin/goqu/v9/dialect/postgres"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v4"
@@ -39,7 +41,7 @@ func main() {
 	}
 
 	// 2. Data Access Layer
-	dal := dal.DalImpl{Db: db}
+	dal := dal.DalImpl{Db: db, Dialect: goqu.Dialect("postgres")}
 
 	// 3. HTTP server
 	e := echo.New()

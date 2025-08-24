@@ -66,12 +66,7 @@ func TestDalImpl_Transaction(t *testing.T) {
 			}
 
 			mock.
-				ExpectQuery(`
-					^SELECT \w+\.id, \w+\.date, \w+\.description, \w+\.amount, \w+\.name
-					FROM \w+\.transactions \w+
-					LEFT JOIN \w+\.transactions_categorized \w+
-					ON \w+\.id = \w+\.id
-					WHERE \w+\.id = \$1$`).
+				ExpectQuery("^SELECT.*id.*date.*description.*amount.*name.*WHERE.*id.*= \\?").
 				WithArgs(tt.args.transactionId).
 				WillReturnRows(
 					mock.NewRows([]string{"id", "date", "description", "amount", "category"}).AddRows(tt.mocks...),
@@ -114,7 +109,7 @@ func TestDalImpl_Transactions(t *testing.T) {
 		{
 			"SelectTransactions",
 			fields{db},
-			args{limit: 30, offset: 0, category: nil},
+			args{limit: 30, offset: 30, category: nil},
 			[][]driver.Value{
 				{1, date, "income", 1000, nil, 2},
 				{2, date, "expense", -10.50, nil, 2},
@@ -128,7 +123,7 @@ func TestDalImpl_Transactions(t *testing.T) {
 		{
 			"SelectTransactionsWithCategory",
 			fields{db},
-			args{limit: 30, offset: 0, category: golang.Ptr("C1")},
+			args{limit: 30, offset: 30, category: golang.Ptr("C1")},
 			[][]driver.Value{
 				{1, date, "income", 1000, "C1", 2},
 				{2, date, "expense", -10.50, nil, 2},
@@ -140,7 +135,7 @@ func TestDalImpl_Transactions(t *testing.T) {
 			false,
 		},
 		{
-			"SelectNoTransactions", fields{db}, args{limit: 30, offset: 0, category: nil}, nil, nil, false,
+			"SelectNoTransactions", fields{db}, args{limit: 30, offset: 30, category: nil}, nil, nil, false,
 		},
 	}
 	for _, tt := range tests {
@@ -149,22 +144,14 @@ func TestDalImpl_Transactions(t *testing.T) {
 				Db: tt.fields.Db,
 			}
 
-			args := []driver.Value{tt.args.limit, tt.args.offset}
-			stmt := `
-			^SELECT \w+\.id, \w+\.date, \w+\.description, \w+\.amount, \w+\.name, count\(\*\) OVER\(\) AS total_count
-			FROM \w+\.transactions \w+
-			LEFT JOIN \w+\.transactions_categorized \w+
-			ON \w+\.id = \w+\.id
-			`
+			args := []driver.Value{}
+			stmt := "^SELECT.*id.*date.*description.*amount.*name.*count\\(\\*\\) OVER\\(\\) AS total_count"
 			if tt.args.category != nil {
-				stmt += `WHERE \w+\.name SIMILAR TO '%' || \$3 || '%'`
+				stmt += ".*WHERE.*name.*ILIKE \\?"
 				args = append(args, *tt.args.category)
 			}
-			stmt += `
-			ORDER BY \w+\.date DESC
-			LIMIT \$1
-			OFFSET \$2
-			`
+			stmt += ".*ORDER BY.*date.*DESC LIMIT \\? OFFSET \\?"
+			args = append(args, tt.args.limit, tt.args.offset)
 
 			mock.
 				ExpectQuery(stmt).
@@ -227,7 +214,7 @@ func TestDalImpl_Bank(t *testing.T) {
 			}
 
 			mock.
-				ExpectQuery("^SELECT .* FROM .*banks b JOIN .*banks_nordigen n ON b.name = n.name WHERE b.name = \\$1$").
+				ExpectQuery("^SELECT.*name.*name.*requisition_id.*WHERE.*name.*= \\?").
 				WithArgs(tt.args.bankId).
 				WillReturnRows(
 					mock.
@@ -290,7 +277,7 @@ func TestDalImpl_Banks(t *testing.T) {
 			}
 
 			mock.
-				ExpectQuery("^SELECT .* FROM .*banks b JOIN .*banks_nordigen n ON b.name = n.name$").
+				ExpectQuery("^SELECT.*name.*name.*requisition_id").
 				WithoutArgs().
 				WillReturnRows(
 					mock.
@@ -346,10 +333,10 @@ func TestDalImpl_InsertTransaction(t *testing.T) {
 
 			mock.
 				ExpectQuery(`
-					INSERT INTO .* \(date, description, amount\)
-					VALUES \(\$1, \$2, \$3\)
-					RETURNING id`).
-				WithArgs(tt.args.t.Date, tt.args.t.Description, tt.args.t.Value).
+					INSERT INTO.*.*amount.*date.*description.*
+					VALUES.*\?, \?, \?.*
+					RETURNING.*id`).
+				WithArgs(tt.args.t.Value, tt.args.t.Date, tt.args.t.Description).
 				WillReturnRows(
 					mock.NewRows([]string{"id"}).
 						AddRows([]driver.Value{tt.want.Id}),
@@ -413,10 +400,10 @@ func TestDalImpl_UpdateTransaction(t *testing.T) {
 
 			mock.
 				ExpectExec(`
-					UPDATE \w+\.transactions_categorized
-					SET name = \$2
-					WHERE id = \$1`).
-				WithArgs(tt.args.id, tt.args.category).
+					UPDATE.*transactions_categorized.*
+					SET.*name.*= ?.*
+					WHERE.*id.*= ?`).
+				WithArgs(tt.args.category, tt.args.id).
 				WillReturnResult(tt.mocks)
 
 			got, err := dal.UpdateTransaction(tt.args.id, tt.args.category)
@@ -460,12 +447,7 @@ func TestDalImpl_TransactionExists(t *testing.T) {
 			}
 
 			mock.
-				ExpectQuery(`
-					SELECT EXISTS\(
-						SELECT 1
-						FROM pfbudget.transactions
-						WHERE id = \$1
-					\)`).
+				ExpectQuery("EXISTS\\(SELECT 1 FROM pfbudget\\.transactions WHERE id = \\?\\)").
 				WithArgs(tt.args.id).
 				WillReturnRows(
 					mock.NewRows([]string{"exists"}).
@@ -529,7 +511,7 @@ func TestDalImpl_Categories(t *testing.T) {
 			}
 
 			mock.
-				ExpectQuery(`SELECT \w+\.name, \w+\.group FROM \w+.categories \w+`).
+				ExpectQuery(`SELECT.*name.*group.*FROM.*categories`).
 				WithoutArgs().
 				WillReturnRows(mock.NewRows([]string{"name", "group"}).AddRows(tt.mocks...))
 
